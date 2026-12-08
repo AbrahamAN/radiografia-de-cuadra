@@ -11,6 +11,13 @@ import { VENTANA_2025, type Estacion, type Punto, type SectorAnegamiento, type V
 export const RADIO_POR_DEFECTO_M = 300;
 export const RADIO_MINIMO_M = 150;
 export const RADIO_MAXIMO_M = 500;
+export const RADIO_PASO_M = 50;
+
+/** Radios permitidos: 150, 200, ... 500. La grilla del percentil se precalcula para cada uno. */
+export const RADIOS_PERMITIDOS_M: readonly number[] = Array.from(
+  { length: (RADIO_MAXIMO_M - RADIO_MINIMO_M) / RADIO_PASO_M + 1 },
+  (_, i) => RADIO_MINIMO_M + i * RADIO_PASO_M,
+);
 
 export interface Fuente {
   nombre: string;
@@ -134,8 +141,11 @@ function textoComparacion(conteo: number, c: Comparacion | null, sustantivo: 'he
 }
 
 export function validarRadio(radioMetros: number): void {
-  if (!Number.isFinite(radioMetros) || radioMetros < RADIO_MINIMO_M || radioMetros > RADIO_MAXIMO_M) {
-    throw new ErrorDominio('RADIO_INVALIDO', `El radio tiene que estar entre ${RADIO_MINIMO_M} y ${RADIO_MAXIMO_M} metros.`);
+  if (!RADIOS_PERMITIDOS_M.includes(radioMetros)) {
+    throw new ErrorDominio(
+      'RADIO_INVALIDO',
+      `El radio tiene que ser uno de: ${RADIOS_PERMITIDOS_M.join(', ')} metros.`,
+    );
   }
 }
 

@@ -13,7 +13,7 @@ poder rastrearse a una fuente verificada.
 
 | Parámetro | Valor | Nota |
 |---|---|---|
-| `radioMetros` | 300 por defecto, entre 150 y 500 | Fuera de rango: error `RADIO_INVALIDO` |
+| `radioMetros` | 300 por defecto; múltiplos de 50 entre 150 y 500 (150, 200 … 500) | Cualquier otro valor: error `RADIO_INVALIDO`. Son 8 radios porque la grilla del percentil se precalcula por radio. |
 | Ventana temporal | Año calendario 2025 (2025-01-01 a 2025-12-31) | Delitos y ruido usan la misma ventana. 2026 no se usa porque está incompleto. |
 | Distancia | Haversine sobre WGS84, en metros, sin redondear | Un hecho cuenta si `distancia <= radioMetros` (el borde cuenta como dentro) |
 

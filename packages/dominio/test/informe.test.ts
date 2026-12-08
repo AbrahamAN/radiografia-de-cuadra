@@ -98,11 +98,11 @@ describe('generarInforme', () => {
     expect(generarInforme(entrada({ radioMetros: 150 })).indicadores.delitos.comparacion).toBeNull();
   });
 
-  it.each([100, 149, 501, 1000, Number.NaN])('rechaza el radio %s', (radio) => {
+  it.each([100, 149, 175, 301, 501, 1000, Number.NaN])('rechaza el radio %s', (radio) => {
     expect(() => generarInforme(entrada({ radioMetros: radio }))).toThrow(ErrorDominio);
   });
 
-  it.each([150, 300, 500])('acepta el radio %s', (radio) => {
+  it.each([150, 200, 300, 450, 500])('acepta el radio %s', (radio) => {
     expect(() => generarInforme(entrada({ radioMetros: radio }))).not.toThrow();
   });
 
