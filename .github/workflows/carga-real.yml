@@ -1,0 +1,27 @@
+name: Carga de datos reales
+
+# Manual: baja unos 300 MB de BA Data y comprueba que la carga reproduce los totales verificados en docs/fuentes.md.
+# Si una fuente cambió, falla con "La fuente cambió; revisá docs/fuentes.md" en lugar de cargar en silencio.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 12 1 * *' # una vez por mes: BA Data actualiza sus archivos cada tanto
+
+jobs:
+  aceptacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run datos:descargar
+      - run: npm test -w @radiografia/api -- test/carga-real.test.ts
+        env:
+          DATOS_DIR: ${{ github.workspace }}/datos
+      - run: npm test -w @radiografia/dominio -- test/datos-reales.test.ts
+        env:
+          DATOS_DIR: ${{ github.workspace }}/datos

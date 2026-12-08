@@ -61,6 +61,11 @@ Si el verificador encuentra algo, vuelve al investigador. Registro en `docs/fuen
 | 4. Web | Hecha: 178 tests unitarios y 44 e2e, accesibilidad con axe | `docs/web.md`, `apps/web` |
 | 5. Publicación | Pendiente: CI, deploy, README | |
 
-Cada etapa pasó por investigador, redactor y verificador antes de darse por cerrada.
+Método: cada etapa se investiga, se redacta y la verifica alguien que no la escribió; si el verificador
+encuentra algo, se vuelve a investigar. Estado de las revisiones independientes:
 
-Próximo paso: etapa 5. Si los datos no alcanzan, decirlo antes de programar.
+- Etapa 1 (fuentes): dos rondas de verificación, ambas cerradas.
+- Etapas 2 y 3 (dominio y API): spec verificada y revisión independiente del código (el dominio entró en la revisión de la etapa 3).
+- Etapa 4 (web): spec verificada; **revisión independiente del código en curso**.
+
+Próximo paso: etapa 5.

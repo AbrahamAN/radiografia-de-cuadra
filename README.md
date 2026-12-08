@@ -1,0 +1,107 @@
+# Radiografía de la cuadra
+
+Poné una dirección de la Ciudad de Buenos Aires y mirá, en un solo informe, los **delitos registrados**, los **reclamos por ruido**, las **zonas de anegamiento** y el **subte más cercano**. Cada número trae su fuente, su licencia y sus límites.
+
+<p align="center">
+  <img src="docs/capturas/informe-claro.png" alt="Informe de Av. Corrientes 1234: mapa con el radio de 300 metros y cuatro tarjetas de indicadores" width="760">
+</p>
+
+> **Qué es y qué no es.** Son conteos de datos abiertos del Gobierno de la Ciudad. No son una calificación de seguridad ni de la calidad de una zona, y la web no dice que una cuadra sea "peligrosa" o "tranquila".
+
+Es un proyecto de portfolio de un desarrollador full-stack de Buenos Aires. *(El link para probarlo se agrega al publicarlo: ver "Estado".)*
+
+## Qué lo hace distinto
+
+- **Dice lo que no sabe.** Cada indicador trae sus advertencias en lenguaje claro: la ubicación de los delitos es aproximada (el 45% de los hechos comparte punto con otros), los datos de 2025 figuran "en revisión por errores" en la fuente oficial, el relevamiento de anegamiento es de 2019. La caída de robos y hurtos de 2024 a 2025 no tiene una explicación confirmada, así que **no se compara con otros años**.
+- **No inventa frases.** La web muestra las frases que arma el dominio y un test prohíbe palabras como "tendencia", "peligrosa", "segura" o "riesgo de inundación".
+- **Se verifica.** Cada etapa se investigó, se redactó y la revisó alguien que no la escribió; cuando el verificador encontró algo, se volvió atrás. Está registrado en [`docs/`](docs/).
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    Persona["Navegador<br/>React + MapLibre"] -->|"GET /v1/informe"| API["API NestJS"]
+    API -->|"puerto Geocodificador"| USIG["USIG<br/>normalizador de direcciones"]
+    API -->|"puerto ConsultasCiudad"| PostGIS[("PostgreSQL + PostGIS")]
+    Carga["Carga repetible<br/>CSV · GeoJSON · WKT"] -->|"una transacción,<br/>totales verificados"| PostGIS
+    Dominio["packages/dominio<br/>reglas y textos (TypeScript puro)"] -.-> API
+    Dominio -.->|"solo contrato y tipos"| Persona
+```
+
+| Parte | Qué hace | Detalle |
+|---|---|---|
+| [`packages/dominio`](packages/dominio) | Qué se cuenta alrededor de una dirección, cómo se compara con la Ciudad y qué se dice. Sin HTTP, SQL ni red. | [`docs/dominio.md`](docs/dominio.md) |
+| [`apps/api`](apps/api) | NestJS + PostgreSQL con PostGIS. Carga de datos repetible que aborta si una fuente cambió. | [`docs/api.md`](docs/api.md), [`docs/api-diseno.md`](docs/api-diseno.md) |
+| [`apps/web`](apps/web) | React 19, Vite 8, Tailwind 4, MapLibre 6. Sistema de diseño con catálogo público. | [`docs/web.md`](docs/web.md) |
+
+## Sistema de diseño
+
+**Front.** Los tokens son variables CSS (una sola fuente de verdad) y cada par de colores se mide con la fórmula de contraste de WCAG en un test. El catálogo en `/sistema-de-diseno` muestra cada componente en todos sus estados y en los dos temas a la vez. Un solo acento azul petróleo; sin rojos ni verdes de alarma.
+
+<p align="center">
+  <img src="docs/capturas/sistema-de-diseno-claro.png" alt="Catálogo del sistema de diseño en tema claro" width="380">
+  <img src="docs/capturas/sistema-de-diseno-oscuro.png" alt="Catálogo del sistema de diseño en tema oscuro" width="380">
+</p>
+
+La comparación con la Ciudad es una barra fina con un solo tono en tres pasos de claridad (menos, lo mismo, más) y las cifras escritas debajo; con conteo 0 no califica y dice cuánta Ciudad también tiene 0. Cada error tiene título, explicación y una acción, y nunca muestra un código.
+
+<p align="center">
+  <img src="docs/capturas/informe-oscuro.png" alt="Informe en tema oscuro" width="380">
+  <img src="docs/capturas/informe-radio-cortado-claro.png" alt="Informe con el radio cortado por el límite de la Ciudad" width="380">
+</p>
+
+**Back.** El contrato de la API es su propio sistema de diseño: la unidad va en el nombre (`distanciaMetros`), los errores tienen siempre la forma `{ codigo, mensaje }` con un catálogo cerrado, cada indicador trae `fuente`, `advertencias` y `texto`, y los catálogos de la documentación se verifican contra el código. Detalle en [`docs/api-diseno.md`](docs/api-diseno.md).
+
+## Datos
+
+Todos de [BA Data](https://data.buenosaires.gob.ar) (licencias CC-BY), verificados descargando los archivos. El detalle, con lo verificado y lo que no, está en [`docs/fuentes.md`](docs/fuentes.md).
+
+| Fuente | Licencia | Dato más reciente | Límite principal |
+|---|---|---|---|
+| Delitos (Mapa del Delito) | CC-BY | 2025 completo | Ubicación aproximada; 2025 "en revisión"; no se compara con 2024 |
+| Reclamos al 147 (SUACI), solo ruido | CC-BY-2.5-AR | 2025 completo | Mide cuánto se reclama, no cuánto ruido hay |
+| Sitios pasibles de anegamiento | CC-BY-2.5-AR | Relevamiento de 2019 | Sectores chicos y de 2019: no es el riesgo actual |
+| Estaciones de subte | CC-BY-2.5-AR | Archivo de 2022 | Distancia en línea recta |
+| Comunas (límite de la Ciudad) | CC-BY-2.5-AR | 2026 | Se une sin las astillas entre comunas |
+| USIG (direcciones) | Sin términos específicos | Servicio en vivo | Se cachea y se limita; sin respaldo si cae |
+
+## Probarlo en tu máquina
+
+Necesitás Node 20 o más. No hace falta Docker ni PostgreSQL: en desarrollo la base PostGIS corre en memoria.
+
+```bash
+npm install
+npm run datos:descargar           # baja unos 300 MB de BA Data a ./datos (con reintentos)
+PORT=3456 npm run dev:api         # carga los datos reales (~1 min) y levanta la API
+npm run dev:web                   # en otra terminal: http://localhost:5173
+```
+
+En PowerShell: `$env:PORT=3456; npm run dev:api`. La documentación interactiva de la API queda en `http://localhost:3456/docs`.
+
+## Tests
+
+```bash
+npm test                          # unitarios de las tres partes
+npm run typecheck
+npm run e2e                       # Playwright: compila la web y la prueba en Chromium (una vez: npx playwright install chromium)
+DATOS_DIR=datos npm test -w @radiografia/api   # además, la carga contra los archivos reales
+```
+
+| Qué | Cantidad | Qué cubre |
+|---|---|---|
+| Dominio | 130 | Reglas, redacción, percentiles, parser de USIG |
+| API | 145 | Paridad PostGIS contra la referencia en memoria, carga, USIG, errores, seguridad, contrato contra la documentación |
+| Web | 178 | Cliente de la API, componentes, flujos, contraste de cada par de tokens, peso del bundle |
+| e2e | 44 | Navegador real, mapa real, accesibilidad con axe en dos temas, teclado, 320 px |
+
+Los tests de la API corren contra PGlite (PostGIS en memoria). La misma batería de paridad, más la carga, el rollback y el pool de `pg`, está escrita también para un **PostgreSQL con PostGIS real** (`apps/api/test/postgres-real.test.ts`), que corre en el CI con `postgis/postgis`; **no se pudo ejecutar localmente** (no hay Docker ni PostgreSQL en la máquina de desarrollo), así que su primera corrida en el CI es la que lo confirma.
+
+Además hay un control de aceptación contra los archivos reales de BA Data: la carga verifica en una transacción que los totales coincidan con lo documentado (por ejemplo 130.421 delitos con ubicación válida y 3.900 reclamos de ruido) y, si una fuente cambió, se deshace y avisa.
+
+## Estado
+
+Las etapas 1 a 4 (datos, dominio, API y web) están hechas. Falta la publicación: despliegue y CI en un repositorio remoto. Ver [`PLAN.md`](PLAN.md).
+
+## Atribución
+
+Datos: Gobierno de la Ciudad de Buenos Aires, [BA Data](https://data.buenosaires.gob.ar). Direcciones: [USIG](https://servicios.usig.buenosaires.gob.ar/normalizar/). Mapa: [OpenFreeMap](https://openfreemap.org) © OpenMapTiles, datos de [OpenStreetMap](https://www.openstreetmap.org/copyright).
