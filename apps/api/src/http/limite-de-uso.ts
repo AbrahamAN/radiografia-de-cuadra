@@ -10,6 +10,26 @@ const SIN_LIMITE = 'sin-limite-de-uso';
 export const SinLimiteDeUso = (): MethodDecorator & ClassDecorator => SetMetadata(SIN_LIMITE, true);
 
 /**
+ * Clave de límite para una IP. Un cliente IPv6 recibe un /64 entero (2^64 direcciones): si se contara cada
+ * dirección por separado, rotándolas evadiría el límite. Se agrupa por los primeros 64 bits.
+ * IPv4 y direcciones IPv4 mapeadas (::ffff:1.2.3.4) cuentan por la dirección IPv4.
+ */
+export function claveDeIp(ip: string | undefined): string {
+  if (!ip) return 'desconocida';
+  const mapeada = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (mapeada) return mapeada[1]!;
+  if (!ip.includes(':')) return ip;
+  const sinZona = ip.split('%')[0]!.toLowerCase();
+  const [antes = '', despues = ''] = sinZona.split('::');
+  const izquierda = antes === '' ? [] : antes.split(':');
+  const derecha = despues === '' ? [] : despues.split(':');
+  const grupos = sinZona.includes('::')
+    ? [...izquierda, ...Array.from({ length: Math.max(0, 8 - izquierda.length - derecha.length) }, () => '0'), ...derecha]
+    : izquierda;
+  return `v6:${grupos.slice(0, 4).map((g) => g.padStart(4, '0')).join(':')}`;
+}
+
+/**
  * Ventana deslizante por clave (la IP): como mucho `pedidos` en `ventanaMs`.
  * La memoria está acotada: se purgan las claves vencidas y hay un tope de claves.
  */
@@ -70,7 +90,7 @@ export class GuardiaLimiteDeUso implements CanActivate {
   canActivate(contexto: ExecutionContext): boolean {
     if (this.reflector.getAllAndOverride<boolean | undefined>(SIN_LIMITE, [contexto.getHandler(), contexto.getClass()])) return true;
     const http = contexto.switchToHttp();
-    const resultado = this.limite.permitir(http.getRequest<Request>().ip ?? 'desconocida');
+    const resultado = this.limite.permitir(claveDeIp(http.getRequest<Request>().ip));
     if (resultado.permitido) return true;
     http.getResponse<Response>().setHeader('Retry-After', String(resultado.reintentarEnSegundos));
     throw new ErrorDominio('LIMITE_DE_USO_EXCEDIDO', 'Hiciste demasiados pedidos. Esperá un minuto y probá de nuevo.');

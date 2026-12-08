@@ -73,14 +73,32 @@ export class FuentesController {
 @SinLimiteDeUso()
 @Controller('v1')
 export class SaludController {
+  private ultimo: { en: number; ok: boolean } | null = null;
+  private enCurso: Promise<boolean> | null = null;
+
   constructor(@Inject(COMPROBAR_BASE) private readonly comprobarBase: ComprobarBase) {}
+
+  /** La salud no cuenta para el límite de uso, así que se recuerda 5 s y se comparte la consulta en curso: no se puede usar para saturar el pool. */
+  private async baseOk(): Promise<boolean> {
+    const ahora = Date.now();
+    if (this.ultimo && ahora - this.ultimo.en < 5_000) return this.ultimo.ok;
+    this.enCurso ??= Promise.race([
+      this.comprobarBase().catch(() => false),
+      new Promise<boolean>((resolver) => setTimeout(() => resolver(false), 3_000)),
+    ]).finally(() => {
+      this.enCurso = null;
+    });
+    const ok = await this.enCurso;
+    this.ultimo = { en: Date.now(), ok };
+    return ok;
+  }
 
   @Get('salud')
   @ApiOperation({ summary: 'Estado del servicio y de la base de datos' })
   @ApiOkResponse({ description: 'Todo en orden.', schema: esquema(ESQUEMA_SALUD) })
   @ApiResponse({ status: 503, description: 'La base no responde.', schema: esquema(ESQUEMA_SALUD) })
   async salud(@Res({ passthrough: true }) respuesta: Response): Promise<{ estado: 'ok' | 'caido'; base: 'ok' | 'caida' }> {
-    const baseOk = await this.comprobarBase().catch(() => false);
+    const baseOk = await this.baseOk();
     if (!baseOk) respuesta.status(503);
     return { estado: baseOk ? 'ok' : 'caido', base: baseOk ? 'ok' : 'caida' };
   }

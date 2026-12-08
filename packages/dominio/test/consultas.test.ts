@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   circuloCompleto,
+  ErrorDominio,
   CODIGOS_ADVERTENCIA,
   CODIGOS_ERROR,
   consultasEnMemoria,
@@ -8,6 +9,7 @@ import {
   distanciaMetros,
   generarInforme,
   informeDesdeConsultas,
+  interpretarRespuestaUsig,
   limiteDesdePoligonos,
   limiteRectangular,
   prepararDelitos,
@@ -149,5 +151,61 @@ describe('catálogos', () => {
   it('los códigos de error y de advertencia no tienen duplicados', () => {
     expect(new Set(CODIGOS_ERROR).size).toBe(CODIGOS_ERROR.length);
     expect(new Set(CODIGOS_ADVERTENCIA).size).toBe(CODIGOS_ADVERTENCIA.length);
+  });
+});
+
+describe('interpretarRespuestaUsig: datos inválidos', () => {
+  const caba = (coordenadas: unknown) => ({
+    direccionesNormalizadas: [{ direccion: 'X 1, CABA', cod_partido: 'caba', coordenadas }],
+  });
+
+  it.each([
+    ['vacías', { x: '', y: '' }],
+    ['nulas', { x: null, y: null }],
+    ['ausentes', undefined],
+    ['con texto', { x: 'abc', y: '-34.6' }],
+    ['infinitas', { x: Number.POSITIVE_INFINITY, y: -34.6 }],
+    ['fuera del mapa', { x: 10, y: 200 }],
+    ['en 0,0', { x: 0, y: 0 }],
+    ['de otra ciudad', { x: -43.25, y: -22.9 }],
+  ])('coordenadas %s no dan un punto', (_nombre, coordenadas) => {
+    expect(() => interpretarRespuestaUsig(caba(coordenadas))).toThrowError(/coordenadas válidas/);
+  });
+
+  it('una lista que no es lista no rompe con TypeError', () => {
+    expect(() => interpretarRespuestaUsig({ direccionesNormalizadas: 'texto' })).toThrow(ErrorDominio);
+    expect(() => interpretarRespuestaUsig({ direccionesNormalizadas: [null, 3] })).toThrow(ErrorDominio);
+  });
+
+  it('el errorMessage se limpia: sin caracteres de control y acotado', () => {
+    const largo = 'x'.repeat(500);
+    try {
+      interpretarRespuestaUsig({ direccionesNormalizadas: [], errorMessage: `Hola\u0000\u0007\nmundo ${largo}` });
+      throw new Error('no debería llegar');
+    } catch (e) {
+      const m = (e as ErrorDominio).message;
+      expect(m).not.toMatch(/[\u0000-\u001f]/);
+      expect(m.length).toBeLessThanOrEqual(200);
+      expect(m.startsWith('Hola mundo')).toBe(true);
+    }
+  });
+
+  it('un errorMessage que no es texto cae en el mensaje por defecto', () => {
+    expect(() => interpretarRespuestaUsig({ direccionesNormalizadas: [], errorMessage: { a: 1 } })).toThrowError('No se encontró la dirección.');
+  });
+
+  it('coordenadas válidas con signo y como texto siguen funcionando', () => {
+    expect(interpretarRespuestaUsig(caba({ x: '-58.384750', y: '-34.595701' })).punto).toEqual({ lat: -34.595701, lon: -58.38475 });
+  });
+});
+
+describe('ventana de ruido con hora', () => {
+  it('el último día cuenta aunque la fecha traiga la hora', () => {
+    const comercial = 'Ruidos molestos provenientes de fuentes fijas de establecimientos que ejerzan actividades económicas.';
+    const u = prepararRuido([
+      { prestacion: comercial, fechaIngreso: '2025-12-31 10:00:00 AM', punto: { lat: -34.6, lon: -58.4 } },
+      { prestacion: comercial, fechaIngreso: '2026-01-01 00:00:01', punto: { lat: -34.6, lon: -58.4 } },
+    ]);
+    expect(u.filas).toBe(1);
   });
 });

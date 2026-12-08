@@ -22,7 +22,11 @@ export const ESPERADO = {
   comunas: 15,
   sectores: { total: 129, criticos: 114, aMonitorear: 15 },
   estaciones: 90,
-  grilla: { puntos: 3_268, circuloCompleto: { 150: 3_081, 300: 2_927, 500: 2_733 } as Record<number, number> },
+  // 150, 300 y 500 m se midieron aparte (docs/api.md); el resto es la salida de esta misma carga, fijada como regresión.
+  grilla: {
+    puntos: 3_268,
+    circuloCompleto: { 150: 3_081, 200: 3_023, 250: 2_970, 300: 2_927, 350: 2_872, 400: 2_820, 450: 2_778, 500: 2_733 } as Record<number, number>,
+  },
   /** Margen de la grilla: depende de la geometría del límite. */
   margenGrilla: 0.01,
 } as const;

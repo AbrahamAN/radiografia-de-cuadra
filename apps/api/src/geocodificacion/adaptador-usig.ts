@@ -22,6 +22,8 @@ export interface OpcionesUsig {
   maximoBytes?: number;
   cacheMaximo?: number;
   cacheTtlMs?: number;
+  /** Cuánto se recuerda que una dirección no existe (evita repetir la consulta a USIG). */
+  cacheNegativoTtlMs?: number;
   ahora?: () => number;
 }
 
@@ -42,6 +44,7 @@ export class AdaptadorUsig implements Geocodificador {
   private readonly maximoBytes: number;
   private readonly ahora: () => number;
   private readonly cache: CacheLru<DireccionResuelta>;
+  private readonly noEncontradas: CacheLru<ErrorDominio>;
   private readonly enVuelo = new Map<string, Promise<DireccionResuelta>>();
   private readonly esperando: (() => void)[] = [];
   private activas = 0;
@@ -56,6 +59,7 @@ export class AdaptadorUsig implements Geocodificador {
     this.maximoBytes = opciones.maximoBytes ?? 1_000_000;
     this.ahora = opciones.ahora ?? Date.now;
     this.cache = new CacheLru(opciones.cacheMaximo ?? 1_000, opciones.cacheTtlMs ?? 24 * 60 * 60 * 1000, this.ahora);
+    this.noEncontradas = new CacheLru(opciones.cacheMaximo ?? 1_000, opciones.cacheNegativoTtlMs ?? 5 * 60 * 1000, this.ahora);
   }
 
   async geocodificar(direccion: string): Promise<DireccionResuelta> {
@@ -64,14 +68,23 @@ export class AdaptadorUsig implements Geocodificador {
 
     const guardada = this.cache.get(clave);
     if (guardada) return guardada;
+    const inexistente = this.noEncontradas.get(clave);
+    if (inexistente) throw inexistente;
 
     const enCurso = this.enVuelo.get(clave);
     if (enCurso) return enCurso;
 
-    const promesa = this.consultar(consulta).then((r) => {
-      this.cache.set(clave, r);
-      return r;
-    });
+    const promesa = this.consultar(consulta).then(
+      (r) => {
+        this.cache.set(clave, r);
+        return r;
+      },
+      (error: unknown) => {
+        // Solo "no existe" se recuerda: una caída de USIG no debe quedar guardada.
+        if (error instanceof ErrorDominio && error.codigo === 'DIRECCION_NO_ENCONTRADA') this.noEncontradas.set(clave, error);
+        throw error;
+      },
+    );
     this.enVuelo.set(clave, promesa);
     try {
       return await promesa;
@@ -81,9 +94,10 @@ export class AdaptadorUsig implements Geocodificador {
   }
 
   private async consultar(consulta: string): Promise<DireccionResuelta> {
-    this.registrarConsulta();
     await this.tomarTurno();
     try {
+      // Se cuenta recién cuando la consulta va a salir a la red: las rechazadas por la cola no gastan el tope.
+      this.registrarConsulta();
       const url = `${URL_USIG}?direccion=${encodeURIComponent(consulta)}&geocodificar=true`;
       let cuerpo: unknown;
       try {

@@ -3,7 +3,17 @@ import type { Db, DbTransaccional } from './db';
 
 /** Base PostgreSQL real (producción y CI) detrás de la misma interfaz que usan los tests con PGlite. */
 export function crearBasePg(connectionString: string): DbTransaccional & { cerrar(): Promise<void> } {
-  const pool = new pg.Pool({ connectionString, max: 5 });
+  const pool = new pg.Pool({
+    connectionString,
+    max: 5,
+    connectionTimeoutMillis: 5_000,
+    idleTimeoutMillis: 30_000,
+    // Una consulta no puede quedar colgada para siempre ocupando una conexión.
+    statement_timeout: 15_000,
+    query_timeout: 20_000,
+  });
+  // Sin este manejador, una conexión ociosa que se corta (reinicio, failover) emitiría 'error' sin listener y mataría el proceso.
+  pool.on('error', (error) => console.error(`Conexión ociosa de la base cortada: ${error.message}`));
   return {
     query: (sql, params) => pool.query(sql, params as unknown[]) as never,
     exec: async (sql) => {

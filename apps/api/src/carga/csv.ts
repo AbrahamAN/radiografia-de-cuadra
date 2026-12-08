@@ -38,7 +38,7 @@ export async function* filasCsv(ruta: string): AsyncGenerator<Record<string, str
       if (entreComillas) {
         if (c === '"') comillaPendiente = true;
         else campo += c;
-      } else if (c === '"') entreComillas = true;
+      } else if (c === '"' && campo === '') entreComillas = true; // una comilla en medio de un campo sin comillas es texto
       else if (c === ',') {
         fila.push(campo);
         campo = '';
@@ -51,7 +51,9 @@ export async function* filasCsv(ruta: string): AsyncGenerator<Record<string, str
 
 /** Número de un campo de CSV, o null si está vacío, es NULL/NA o no es un número. */
 export function numeroODefecto(texto: string | undefined): number | null {
-  if (texto === undefined || texto === '' || texto === 'NULL' || texto === 'NA') return null;
-  const n = Number(texto);
-  return Number.isFinite(n) ? n : null;
+  if (texto === undefined) return null;
+  const t = texto.trim();
+  // Solo decimales con punto: Number() aceptaría '', ' ', '0x10' o 'Infinity'.
+  if (!/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(t)) return null;
+  return Number(t);
 }

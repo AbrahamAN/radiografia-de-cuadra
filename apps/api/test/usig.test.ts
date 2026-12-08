@@ -173,21 +173,85 @@ describe('AdaptadorUsig', () => {
     await expect(usig.geocodificar('Santa Fe 1234')).rejects.toMatchObject({ codigo: 'GEOCODIFICADOR_NO_DISPONIBLE' });
   });
 
-  it('dirección inexistente: DIRECCION_NO_ENCONTRADA con el mensaje de USIG, y no se cachea', async () => {
+  it('dirección inexistente: DIRECCION_NO_ENCONTRADA con el mensaje de USIG, recordada 5 minutos', async () => {
+    let ahora = 0;
     let llamadas = 0;
     const usig = new AdaptadorUsig({
+      ahora: () => ahora,
       traer: (async () => {
         llamadas++;
         return json({ direccionesNormalizadas: [], errorMessage: 'La calle CORRIENTES no existe a la altura 99999' });
       }) as unknown as typeof fetch,
     });
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       await expect(usig.geocodificar('Corrientes 99999')).rejects.toMatchObject({
         codigo: 'DIRECCION_NO_ENCONTRADA',
         message: expect.stringContaining('99999'),
       });
     }
+    expect(llamadas).toBe(1);
+    ahora = 5 * 60 * 1000 + 1;
+    await expect(usig.geocodificar('Corrientes 99999')).rejects.toBeDefined();
     expect(llamadas).toBe(2);
+  });
+
+  it('una caída de USIG no se recuerda: la consulta siguiente vuelve a intentar', async () => {
+    let llamadas = 0;
+    const usig = new AdaptadorUsig({
+      traer: (async () => {
+        llamadas++;
+        return llamadas === 1 ? new Response('no', { status: 503 }) : json(CABA);
+      }) as unknown as typeof fetch,
+    });
+    await expect(usig.geocodificar('Santa Fe 1234')).rejects.toMatchObject({ codigo: 'GEOCODIFICADOR_NO_DISPONIBLE' });
+    await expect(usig.geocodificar('Santa Fe 1234')).resolves.toBeDefined();
+    expect(llamadas).toBe(2);
+  });
+
+  it('si la consulta compartida falla, todos los que esperaban reciben el mismo error', async () => {
+    let llamadas = 0;
+    const usig = new AdaptadorUsig({
+      traer: (async () => {
+        llamadas++;
+        await new Promise((r) => setTimeout(r, 10));
+        return new Response('no', { status: 500 });
+      }) as unknown as typeof fetch,
+    });
+    const r = await Promise.allSettled([usig.geocodificar('Santa Fe 1234'), usig.geocodificar('santa fe 1234'), usig.geocodificar('Santa Fe 1234')]);
+    expect(llamadas).toBe(1);
+    for (const x of r) expect(x).toMatchObject({ status: 'rejected', reason: { codigo: 'GEOCODIFICADOR_NO_DISPONIBLE' } });
+  });
+
+  it('después de varias fallas no queda ningún turno ocupado: la cola sigue andando con concurrencia 1', async () => {
+    let falla = true;
+    const usig = new AdaptadorUsig({
+      concurrencia: 1,
+      maximoEnCola: 5,
+      maximoPorMinuto: 1_000,
+      traer: (async () => {
+        if (falla) throw new TypeError('fetch failed');
+        return json(CABA);
+      }) as unknown as typeof fetch,
+    });
+    for (let i = 0; i < 10; i++) await expect(usig.geocodificar(`Calle ${i} 10`)).rejects.toMatchObject({ codigo: 'GEOCODIFICADOR_NO_DISPONIBLE' });
+    falla = false;
+    await expect(usig.geocodificar('Santa Fe 1234')).resolves.toBeDefined();
+  });
+
+  it('las consultas que rechaza la cola no gastan el tope por minuto', async () => {
+    const usig = new AdaptadorUsig({
+      concurrencia: 1,
+      maximoEnCola: 0,
+      maximoPorMinuto: 2,
+      traer: (async () => {
+        await new Promise((r) => setTimeout(r, 20));
+        return json(CABA);
+      }) as unknown as typeof fetch,
+    });
+    const primeras = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => usig.geocodificar(`Calle ${i} 10`)));
+    expect(primeras.filter((r) => r.status === 'fulfilled')).toHaveLength(1); // las otras 5 las rechazó la cola
+    // Si las rechazadas hubieran gastado el tope, esta segunda consulta (la 2.ª que sale a la red) ya no pasaría.
+    await expect(usig.geocodificar('Santa Fe 1234')).resolves.toBeDefined();
   });
 });
 

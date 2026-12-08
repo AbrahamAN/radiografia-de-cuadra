@@ -48,6 +48,11 @@ export async function crearApp(deps: Dependencias): Promise<INestApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule.registrar(deps, configuracion), { logger: ['error', 'warn'] });
 
   app.disable('x-powered-by');
+  app.use((_req: unknown, res: { setHeader(nombre: string, valor: string): void }, siguiente: () => void) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    siguiente();
+  });
+  app.enableShutdownHooks();
   if (configuracion.confiarEnProxy !== false) app.set('trust proxy', configuracion.confiarEnProxy);
 
   // CORS: sin orígenes configurados se deniega todo; nunca se abre a "*".

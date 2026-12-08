@@ -70,7 +70,9 @@ export function prepararRuido(
   let filas = 0;
   let sinUbicacion = 0;
   for (const r of reclamos) {
-    if (r.fechaIngreso < ventana.desde || r.fechaIngreso > ventana.hasta) continue;
+    // Solo la parte de la fecha (AAAA-MM-DD): si algún año trae la hora pegada, el último día no se pierde.
+    const fecha = r.fechaIngreso.slice(0, 10);
+    if (fecha < ventana.desde || fecha > ventana.hasta) continue;
     const categoria = categoriaDePrestacion(r.prestacion);
     if (!categoria) continue;
     filas++;

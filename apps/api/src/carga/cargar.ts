@@ -52,7 +52,7 @@ export async function cargarDesdeArchivos(
   const metas: MetaFuente[] = [];
   for (const a of ARCHIVOS) {
     const info = await infoArchivo(ruta(a.nombre));
-    metas.push({ fuente: a.fuente, bytes: info.bytes, sha256: info.sha256 });
+    metas.push({ fuente: a.fuente, bytes: info.bytes, sha256: info.sha256, ...(a.fuente === 'limite' ? { filas: comunas.length, descartadas: 0 } : {}) });
   }
 
   registrar('Cargando en la base…');
@@ -62,16 +62,5 @@ export async function cargarDesdeArchivos(
     verificar ? (r) => verificarExpectativas(lecturas, r) : undefined,
   );
 
-  // Totales por fuente para /v1/fuentes (después de confirmar la carga).
-  const filas: Record<string, [number, number]> = {
-    delitos: [lecturas.delitosLeidos, lecturas.delitosLeidos - resumen.delitos.guardadas],
-    ruido: [lecturas.reclamosLeidos, lecturas.reclamosLeidos - resumen.ruido.guardadas],
-    inundaciones: [sectores.length, 0],
-    subte: [estaciones.length, 0],
-    limite: [comunas.length, 0],
-  };
-  for (const [fuente, [f, d]] of Object.entries(filas)) {
-    await db.query('UPDATE carga_meta SET filas = $2::int, descartadas = $3::int WHERE fuente = $1', [fuente, f, d]);
-  }
   return resumen;
 }

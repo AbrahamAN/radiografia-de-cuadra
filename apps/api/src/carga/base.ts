@@ -95,7 +95,9 @@ export async function cargarEnBase(
       delitosGuardados += loteDelitos.length;
       loteDelitos = [];
     };
+    let totalDelitos = 0;
     for (const d of datos.delitos) {
+      totalDelitos++;
       const punto = ubicacionValida(d, limite);
       const esDefecto = porDefecto.has(d.tipo);
       if (esDefecto) universoDelitos.filas++;
@@ -171,10 +173,19 @@ export async function cargarEnBase(
       JSON.stringify(universoDelitos),
       JSON.stringify({ filas: ruido.filas, sinUbicacion: ruido.sinUbicacion }),
     ]);
+    // Totales por fuente (para /v1/fuentes). Los calcula la propia carga, dentro de la misma transacción:
+    // delitos y ruido cuentan lo que entró al universo, no todo el archivo de origen.
+    const calculados: Record<string, { filas: number; descartadas: number }> = {
+      delitos: { filas: totalDelitos, descartadas: totalDelitos - delitosGuardados },
+      ruido: { filas: ruido.filas, descartadas: ruido.filas - ruido.validos.length },
+      inundaciones: { filas: datos.sectores.length, descartadas: 0 },
+      subte: { filas: datos.estaciones.length, descartadas: 0 },
+    };
     for (const m of datos.metas ?? []) {
+      const c = calculados[m.fuente];
       await tx.query(
         'INSERT INTO carga_meta (fuente, bytes, sha256, filas, descartadas) VALUES ($1, $2, $3, $4, $5)',
-        [m.fuente, m.bytes ?? null, m.sha256 ?? null, m.filas ?? null, m.descartadas ?? null],
+        [m.fuente, m.bytes ?? null, m.sha256 ?? null, c?.filas ?? m.filas ?? null, c?.descartadas ?? m.descartadas ?? null],
       );
     }
 

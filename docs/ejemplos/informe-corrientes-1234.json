@@ -1,0 +1,126 @@
+{
+  "direccion": "CORRIENTES AV. 1234, CABA",
+  "centro": {
+    "lat": -34.603939,
+    "lon": -58.384222
+  },
+  "radioMetros": 300,
+  "ventana": {
+    "desde": "2025-01-01",
+    "hasta": "2025-12-31"
+  },
+  "generadoEn": "2026-12-08T14:48:50.550Z",
+  "indicadores": {
+    "delitos": {
+      "conteo": {
+        "total": 744,
+        "porTipo": {
+          "Hurto": 434,
+          "Lesiones": 40,
+          "Robo": 270
+        }
+      },
+      "universo": {
+        "filas": 111332,
+        "descartadas": 1675,
+        "validas": 109657
+      },
+      "comparacion": {
+        "percentilMenor": 99.4,
+        "percentilIgual": 0,
+        "medianaCiudad": 122,
+        "puntosGrilla": 2927,
+        "banda": "alto"
+      },
+      "texto": [
+        "Hechos registrados en el Mapa del Delito dentro de 300 m: 744 (ubicación aproximada, datos 2025 preliminares).",
+        "El 99,4% de la ciudad tiene menos hechos que esta zona (mediana de la ciudad: 122, sobre 2.927 puntos)."
+      ],
+      "advertencias": [
+        "UBICACION_APROXIMADA",
+        "DATOS_2025_EN_REVISION",
+        "SIN_COMPARACION_ANUAL"
+      ],
+      "fuente": {
+        "nombre": "Delitos (Mapa del Delito), Ministerio de Justicia y Seguridad",
+        "url": "https://data.buenosaires.gob.ar/dataset/delitos",
+        "licencia": "Creative Commons Attribution (CC-BY)",
+        "fechaDato": "2025-12-31"
+      }
+    },
+    "ruido": {
+      "conteo": {
+        "total": 12,
+        "porCategoria": {
+          "fuentes_fijas_comerciales": 11,
+          "fuentes_fijas_no_comerciales_y_moviles": 1
+        }
+      },
+      "universo": {
+        "filas": 3915,
+        "sinUbicacion": 15
+      },
+      "comparacion": {
+        "percentilMenor": 83,
+        "percentilIgual": 2.2,
+        "medianaCiudad": 3,
+        "puntosGrilla": 2927,
+        "banda": "alto"
+      },
+      "texto": [
+        "Reclamos de ruido y vibraciones al sistema de atención ciudadana dentro de 300 m durante 2025: 12. Refleja cuánto se reclama, no cuánto ruido hay.",
+        "El 83,0% de la ciudad tiene menos reclamos que esta zona; el 2,2% tiene lo mismo (mediana de la ciudad: 3, sobre 2.927 puntos)."
+      ],
+      "advertencias": [
+        "SIN_COMPARACION_ANUAL"
+      ],
+      "fuente": {
+        "nombre": "Sistema Único de Atención Ciudadana (SUACI) / BA Colaborativa",
+        "url": "https://data.buenosaires.gob.ar/dataset/sistema-unico-atencion-ciudadana",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2025-12-31"
+      }
+    },
+    "inundaciones": {
+      "resultado": {
+        "dentroDeSector": false,
+        "clasif": "Sector Crítico",
+        "distanciaASectorMetros": 725.34328929
+      },
+      "texto": [
+        "La dirección no figura en el relevamiento de 2019.",
+        "El sector más cercano del relevamiento queda a 725 m."
+      ],
+      "advertencias": [
+        "DATO_2019"
+      ],
+      "fuente": {
+        "nombre": "Sitios pasibles de anegamiento por precipitación",
+        "url": "https://data.buenosaires.gob.ar/dataset/sitios-posibles-anegamiento",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2019-07-15"
+      }
+    },
+    "subte": {
+      "estaciones": [
+        {
+          "nombre": "Tribunales - Teatro Colón",
+          "linea": "D",
+          "distanciaMetros": 274.92908683
+        }
+      ],
+      "texto": [
+        "Estación más cercana: Tribunales - Teatro Colón (línea D), a 275 m en línea recta (según archivo de 2022-11)."
+      ],
+      "advertencias": [],
+      "fuente": {
+        "nombre": "Estaciones de subte (SBASE)",
+        "url": "https://data.buenosaires.gob.ar/dataset/subte-estaciones",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2022-11-15"
+      }
+    }
+  },
+  "advertencias": [],
+  "atribucion": "Datos: Gobierno de la Ciudad de Buenos Aires, BA Data. Licencias CC-BY indicadas por fuente."
+}

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, rename, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const CDN = 'https://cdn.buenosaires.gob.ar/datosabiertos/datasets';
@@ -63,7 +63,10 @@ export async function descargarArchivos(
       try {
         const respuesta = await traer(archivo.url, { redirect: 'follow' });
         if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
-        await writeFile(join(carpeta, archivo.nombre), Buffer.from(await respuesta.arrayBuffer()));
+        // Se escribe a un archivo temporal y se renombra: si se corta a mitad, no queda un archivo truncado.
+        const destino = join(carpeta, archivo.nombre);
+        await writeFile(`${destino}.parte`, Buffer.from(await respuesta.arrayBuffer()));
+        await rename(`${destino}.parte`, destino);
         registrar(`${archivo.nombre}: ok`);
         ultimoError = undefined;
         break;

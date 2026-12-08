@@ -47,5 +47,7 @@ describe.skipIf(!hayDatos)('carga de los datos reales 2025', () => {
     );
     expect(rows.map((r) => r.fuente)).toEqual(['delitos', 'inundaciones', 'limite', 'ruido', 'subte']);
     for (const r of rows) expect(r.sha256).toMatch(/^[0-9a-f]{64}$/);
+    const ruido = await db.query<{ filas: number; descartadas: number }>("SELECT filas, descartadas FROM carga_meta WHERE fuente = 'ruido'");
+    expect(ruido.rows[0]).toEqual({ filas: ESPERADO.ruido.filas, descartadas: ESPERADO.ruido.sinUbicacion });
   }, 900_000);
 });

@@ -63,43 +63,62 @@ export async function leerReclamosDeRuido(ruta: string): Promise<{ reclamos: Rec
   return { reclamos, filasLeidas };
 }
 
-/** Interpreta un MULTIPOLYGON en WKT: "MULTIPOLYGON (((x y, x y, ...)), ((...)))". */
+/**
+ * Interpreta un MULTIPOLYGON en WKT: "MULTIPOLYGON (((x y, x y, ...)), ((...)))".
+ * Es estricto: cualquier cosa rara (3D, vacío, paréntesis desbalanceados, números inválidos, anillos de menos
+ * de 4 puntos o sin cerrar) lanza un error en lugar de perder vértices en silencio.
+ */
 export function leerWktMultiPoligono(wkt: string): Poligono[] {
   const texto = wkt.trim();
   if (!/^MULTIPOLYGON\s*\(/i.test(texto)) throw new ErrorCarga(`WKT no soportado: ${texto.slice(0, 30)}`);
+  const cuerpo = texto.slice(texto.indexOf('('));
+  const fallo = (motivo: string): never => {
+    throw new ErrorCarga(`WKT inválido (${motivo}): ${texto.slice(0, 60)}`);
+  };
+
   const poligonos: Poligono[] = [];
   let profundidad = 0;
   let poligono: Anillo[] = [];
   let anillo: [number, number][] = [];
-  let numero = '';
-  let par: number[] = [];
-  const cerrarNumero = (): void => {
-    if (numero !== '') {
-      par.push(Number(numero));
-      numero = '';
-    }
-  };
-  const cerrarPar = (): void => {
-    cerrarNumero();
-    if (par.length === 2) anillo.push([par[0]!, par[1]!]);
-    par = [];
-  };
-  for (const c of texto.slice(texto.indexOf('('))) {
-    if (c === '(') {
+  let hayContenido = false;
+
+  // Se recorre por "palabras": paréntesis, comas y trozos de texto entre ellos.
+  for (const pieza of cuerpo.split(/([(),])/)) {
+    const t = pieza.trim();
+    if (t === '') continue;
+    if (t === '(') {
       profundidad++;
-      if (profundidad === 3) anillo = [];
+      if (profundidad > 3) fallo('anidado de más');
       if (profundidad === 2) poligono = [];
-    } else if (c === ')') {
+      if (profundidad === 3) anillo = [];
+    } else if (t === ')') {
       if (profundidad === 3) {
-        cerrarPar();
+        if (anillo.length < 4) fallo('anillo con menos de 4 puntos');
+        const primero = anillo[0]!;
+        const ultimo = anillo[anillo.length - 1]!;
+        if (primero[0] !== ultimo[0] || primero[1] !== ultimo[1]) fallo('anillo sin cerrar');
         poligono.push(anillo);
+      } else if (profundidad === 2) {
+        if (poligono.length === 0) fallo('polígono vacío');
+        poligonos.push(poligono);
       }
-      if (profundidad === 2) poligonos.push(poligono);
       profundidad--;
-    } else if (c === ',') cerrarPar();
-    else if (c === ' ') cerrarNumero();
-    else numero += c;
+      if (profundidad < 0) fallo('paréntesis de cierre de más');
+    } else if (t === ',') {
+      // La coma separa puntos (nivel 3), anillos (nivel 2) o polígonos (nivel 1); en el nivel 0 no puede haber.
+      if (profundidad === 0) fallo('coma fuera del multipolígono');
+    } else {
+      if (profundidad !== 3) fallo('coordenadas fuera de un anillo');
+      const numeros = t.split(/\s+/);
+      if (numeros.length !== 2) fallo(`se esperaban 2 coordenadas y hay ${numeros.length}`);
+      const [x, y] = numeros.map(Number) as [number, number];
+      if (!Number.isFinite(x) || !Number.isFinite(y)) fallo('coordenada que no es un número');
+      anillo.push([x, y]);
+      hayContenido = true;
+    }
   }
+  if (profundidad !== 0) fallo('paréntesis sin cerrar');
+  if (!hayContenido || poligonos.length === 0) fallo('vacío');
   return poligonos;
 }
 

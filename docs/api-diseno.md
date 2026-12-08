@@ -96,11 +96,13 @@ Nunca: "tendencia", "aumentó", "bajó", "peligrosa", "segura", "tranquila", "ri
 
 | Qué | Cómo |
 |---|---|
-| Límite de uso | 20 pedidos por minuto por IP. `TRUST_PROXY` (saltos) para leer bien la IP detrás de un proxy. Sin eso, todos comparten la IP del proxy. |
-| USIG | URL fija, tiempo de espera de 5 s, sin redirecciones, tope de 1 MB, máximo 2 consultas simultáneas y 60 por minuto en total. Caché de 24 h acotada. |
+| Límite de uso | 20 pedidos por minuto por IP (los clientes IPv6 cuentan por /64), con `Retry-After`. Guardia propia: `@nestjs/throttler` es CommonJS y carga una segunda copia del `@nestjs/core` solo-ESM, por lo que su guardia no encontraba `Reflector` al correr con `tsx`. `TRUST_PROXY` (cantidad de proxies, entero; un valor inválido frena el arranque) para leer bien la IP detrás de un proxy. |
+| USIG | URL fija, tiempo de espera de 5 s, sin redirecciones, tope de 1 MB, máximo 2 consultas simultáneas y 60 por minuto en total (cuentan solo las que salen a la red). Caché de 24 h acotada; las direcciones inexistentes se recuerdan 5 min; una caída no se recuerda. La respuesta se valida: nada de coordenadas vacías ni fuera de la Ciudad. |
 | SQL | Solo parámetros `$n`; ningún texto del usuario llega a la consulta. Las distancias son sobre la esfera para coincidir con el dominio. |
 | CORS | `CORS_ORIGINS` (lista). Vacío deniega todo; nunca `*`. |
-| Salud y errores | No devuelven rutas, hashes ni textos de excepciones. |
+| Salud y errores | No devuelven rutas, hashes ni textos de excepciones. `/v1/salud` no cuenta para el límite, pero consulta la base como mucho una vez cada 5 s y corta a los 3 s. |
+| Base de datos | El pool de `pg` tiene manejador de errores, tiempo de conexión y de consulta acotados. |
+| Cabeceras | `X-Content-Type-Options: nosniff`; sin `X-Powered-By`. |
 | Configuración | Solo variables de entorno: `DATABASE_URL`, `PORT`, `CORS_ORIGINS`, `TRUST_PROXY`. |
 
 ## Qué test verifica cada regla
@@ -111,10 +113,11 @@ Nunca: "tendencia", "aumentó", "bajó", "peligrosa", "segura", "tranquila", "ri
 | Todos los códigos de error están en el OpenAPI | `http.test.ts`: "el OpenAPI generado describe los endpoints…" |
 | Errores con la misma forma y sin filtrar texto interno | `http.test.ts`: "errores del geocodificador" |
 | PostGIS y memoria dan el mismo informe | `paridad.test.ts` |
-| La carga aborta y deshace si la fuente cambió | `carga.test.ts`: "si la verificación falla…" |
+| La carga aborta y deshace si la fuente cambió | `carga.test.ts`: "si la verificación falla…" (rollback) y `endurecimiento.test.ts`: "verificarExpectativas" (lista cada diferencia) |
 | La carga es idempotente | `carga.test.ts`: "es idempotente…" |
-| Nada del usuario entra al SQL | `carga.test.ts`: "el adaptador solo manda números como parámetros…" y `http.test.ts` (texto con SQL) |
-| USIG: caché, cola, tope por minuto, timeout, redirecciones, tamaño | `usig.test.ts` |
-| Límite de uso y `TRUST_PROXY` | `http.test.ts`: "límite de uso" |
+| Nada del usuario entra al SQL | `carga.test.ts`: "el adaptador solo manda números como parámetros…" y `endurecimiento.test.ts`: "un texto con SQL llega … como parámetros" (el informe sí consulta la base) |
+| USIG: caché, cola, tope por minuto, timeout, redirecciones, tamaño, coordenadas inválidas | `usig.test.ts` y `consultas.test.ts` (dominio) |
+| Límite de uso, IPv6 y `TRUST_PROXY` | `http.test.ts`: "límite de uso", `limite-de-uso.test.ts` y `endurecimiento.test.ts` |
+| Los códigos de error y advertencia de esta página son los del código; el ejemplo real cumple el contrato | `endurecimiento.test.ts`: "el contrato y la documentación dicen lo mismo que el código" |
 | CORS cerrado por defecto | `http.test.ts`: "CORS" |
 | Frases del informe | `informe.test.ts` (dominio) y `http.test.ts` |
