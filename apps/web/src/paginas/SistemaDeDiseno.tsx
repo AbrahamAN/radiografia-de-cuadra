@@ -13,6 +13,7 @@ import { NumeroPrincipal } from '../componentes/NumeroPrincipal';
 import { SelectorRadio } from '../componentes/SelectorRadio';
 import { TarjetaIndicador } from '../componentes/TarjetaIndicador';
 import { relacionDeContraste } from '../lib/contraste';
+import { usePantalla } from '../lib/use-pantalla';
 import { MINIMO, PARES, TOKENS, type NombreDeToken } from '../estilos/tokens';
 
 const corrientes = ejemploCorrientes as unknown as Informe;
@@ -47,9 +48,10 @@ function Seccion({ id, titulo, descripcion, children }: { id: string; titulo: st
 const NOMBRES_DE_COLOR: NombreDeToken[] = ['papel', 'superficie', 'hundido', 'tinta', 'atenuado', 'borde', 'borde-ui', 'acento', 'sobre-acento', 'acento-suave', 'acento-medio'];
 
 export default function SistemaDeDiseno() {
+  usePantalla('Sistema de diseño');
   const codigosDeError: CodigoErrorWeb[] = ['DIRECCION_NO_ENCONTRADA', 'LIMITE_DE_USO_EXCEDIDO', 'SIN_CONEXION', 'GEOCODIFICADOR_NO_DISPONIBLE'];
   return (
-    <main id="contenido" className="mx-auto flex max-w-5xl flex-col gap-12 px-4 py-10">
+    <main id="contenido" tabIndex={-1} className="mx-auto flex max-w-5xl flex-col gap-12 px-4 py-10 focus:outline-none">
       <header className="flex flex-col gap-3">
         <h1 className="m-0 text-4xl font-semibold tracking-tight text-tinta">Sistema de diseño</h1>
         <p className="m-0 max-w-3xl text-lg text-atenuado">

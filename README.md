@@ -91,8 +91,8 @@ DATOS_DIR=datos npm test -w @radiografia/api   # además, la carga contra los ar
 |---|---|---|
 | Dominio | 130 | Reglas, redacción, percentiles, parser de USIG |
 | API | 145 | Paridad PostGIS contra la referencia en memoria, carga, USIG, errores, seguridad, contrato contra la documentación |
-| Web | 178 | Cliente de la API, componentes, flujos, contraste de cada par de tokens, peso del bundle |
-| e2e | 44 | Navegador real, mapa real, accesibilidad con axe en dos temas, teclado, 320 px |
+| Web | 213 | Cliente de la API, componentes, flujos, mapa, contraste de cada par de tokens, peso del bundle |
+| e2e | 51 | Navegador real, mapa real, accesibilidad con axe en dos temas (también con el mapa dibujado), teclado, 320 px |
 
 Los tests de la API corren contra PGlite (PostGIS en memoria). La misma batería de paridad, más la carga, el rollback y el pool de `pg`, está escrita también para un **PostgreSQL con PostGIS real** (`apps/api/test/postgres-real.test.ts`), que corre en el CI con `postgis/postgis`; **no se pudo ejecutar localmente** (no hay Docker ni PostgreSQL en la máquina de desarrollo), así que su primera corrida en el CI es la que lo confirma.
 

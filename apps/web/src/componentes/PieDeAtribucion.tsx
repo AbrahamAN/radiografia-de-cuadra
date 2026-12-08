@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-const URL_API = (import.meta.env['VITE_API_URL'] as string | undefined) ?? '';
+import { urlApi } from '../config';
 
 export function PieDeAtribucion() {
   return (
@@ -30,7 +30,7 @@ export function PieDeAtribucion() {
         </p>
         <nav aria-label="Más información" className="flex flex-wrap gap-x-5 gap-y-1">
           <Link to="/sistema-de-diseno">Sistema de diseño</Link>
-          <a href={`${URL_API}/docs`} target="_blank" rel="noopener noreferrer">
+          <a href={`${urlApi()}/docs`} target="_blank" rel="noopener noreferrer">
             Documentación de la API
           </a>
         </nav>

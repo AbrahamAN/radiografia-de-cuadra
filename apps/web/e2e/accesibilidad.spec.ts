@@ -2,9 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { simularApi } from './ayudas';
 
-/** Reglas WCAG 2.0/2.1 A y AA. El mapa se excluye: son los elementos internos de MapLibre, que no controlamos. */
+/** Reglas WCAG 2.0/2.1 A y AA sobre toda la página, sin excluir nada: el mapa real se prueba en mapa.spec.ts. */
 async function violaciones(page: Page) {
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('.maplibregl-map').analyze();
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   return r.violations.map((v) => ({ regla: v.id, impacto: v.impact, nodos: v.nodes.map((n) => n.target.join(' ')).slice(0, 3) }));
 }
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { simularApi, vigilarConsola } from './ayudas';
 
 /**
@@ -17,7 +18,7 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
       await page.goto('/informe?direccion=Av.+Corrientes+1234');
       expect((await estilo).ok()).toBe(true);
 
-      const mapa = page.getByRole('img', { name: /Mapa con la dirección/ });
+      const mapa = page.getByRole('region', { name: /Mapa con la dirección/ });
       await expect(mapa.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
       await expect(mapa.locator('[aria-label="La dirección"]')).toBeVisible();
       await expect(mapa.locator('[aria-label^="Estación"]')).toBeVisible();
@@ -49,6 +50,60 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
     await page.getByRole('button', { name: /Tema: Claro/ }).click(); // pasa a Oscuro
     expect((await oscuro).ok()).toBe(true);
     await expect(lienzo).toBeVisible();
+  });
+
+  test('accesibilidad con el mapa real dibujado, sin excluirlo (marcadores con nombre, sin controles anidados)', async ({ page }) => {
+    test.setTimeout(90_000);
+    await simularApi(page);
+    await page.goto('/informe?direccion=Av.+Corrientes+1234');
+    await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
+    await page.waitForResponse((r) => /tiles\.openfreemap\.org\/planet\/.+\.pbf/.test(r.url()) && r.ok(), { timeout: 30_000 });
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(r.violations.map((v) => ({ regla: v.id, nodos: v.nodes.map((n) => n.target.join(' ')).slice(0, 3) }))).toEqual([]);
+  });
+
+  test('si falla la descarga del chunk del mapa, el informe sigue en pantalla (no queda en blanco)', async ({ page }) => {
+    await simularApi(page);
+    await page.route('**/assets/Mapa-*.js', (r) => r.abort());
+    await page.goto('/informe?direccion=Av.+Corrientes+1234');
+    await expect(page.getByText(/No pudimos cargar el mapa/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reintentar el mapa' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Subte más cercano' })).toBeVisible();
+  });
+
+  test('un tile caído no reemplaza el mapa por texto', async ({ page }) => {
+    test.setTimeout(90_000);
+    await simularApi(page);
+    let primero = true;
+    await page.route(/tiles\.openfreemap\.org\/planet\/.+\.pbf/, (r) => {
+      if (primero) {
+        primero = false;
+        return r.abort();
+      }
+      return r.continue();
+    });
+    await page.goto('/informe?direccion=Av.+Corrientes+1234');
+    await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(3_000);
+    await expect(page.getByText(/No pudimos dibujar el mapa/)).toHaveCount(0);
+    await expect(page.getByRole('region', { name: /Mapa con la dirección/ })).toBeVisible();
+  });
+
+  test('cambiar el radio con el mapa abierto no lo recrea: el estilo se pide una sola vez', async ({ page }) => {
+    test.setTimeout(90_000);
+    await simularApi(page);
+    let estilos = 0;
+    page.on('request', (r) => {
+      if (r.url().includes('tiles.openfreemap.org/styles/')) estilos++;
+    });
+    await page.goto('/informe?direccion=Av.+Corrientes+1234');
+    await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
+    await page.getByRole('radio', { name: '450 m' }).click();
+    await expect(page).toHaveURL(/radio=450/);
+    await page.waitForTimeout(1_500);
+    expect(estilos).toBe(1);
+    await expect(page.locator('canvas.maplibregl-canvas')).toHaveCount(1);
   });
 
   test('si el mapa no carga (sin red a los tiles), el informe se entiende igual', async ({ page }) => {

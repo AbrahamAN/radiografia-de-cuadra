@@ -97,3 +97,24 @@ describe('punto de la estación', () => {
     expect(lon).toBeLessThan(-58.33);
   });
 });
+
+describe('claves peligrosas en el JSON', () => {
+  it('una clave "__proto__" de más no se confunde con una propiedad del contrato', async () => {
+    const informe = JSON.parse(JSON.stringify(await ejemplo('informe-corrientes-1234.json'))) as Record<string, unknown>;
+    // JSON.parse crea "__proto__" como propiedad propia (no toca el prototipo).
+    const conProto = JSON.parse(JSON.stringify(informe).replace(/^\{/, '{"__proto__": {"x": 1}, ')) as unknown;
+    expect(Object.hasOwn(conProto as object, '__proto__')).toBe(true);
+    expect(validarContraEsquema(conProto, ESQUEMA_INFORME)).toEqual(['$.__proto__: no figura en el contrato']);
+    expect(validarContraEsquema(conProto, ESQUEMA_INFORME, '$', { tolerante: true })).toEqual([]);
+  });
+
+  it('las claves "constructor" y "toString" tampoco se toman por propiedades conocidas', () => {
+    const roto = JSON.parse('{"codigo": "RADIO_INVALIDO", "mensaje": "x", "constructor": 1, "toString": 2}') as unknown;
+    expect(validarContraEsquema(roto, ESQUEMA_ERROR)).toEqual(['$.constructor: no figura en el contrato', '$.toString: no figura en el contrato']);
+  });
+
+  it('un objeto al que le falta una clave que existe en el prototipo (por ejemplo "constructor") la sigue marcando como faltante', () => {
+    const esquema = { type: 'object' as const, properties: { constructor: { type: 'string' as const } }, required: ['constructor'] };
+    expect(validarContraEsquema({}, esquema)).toEqual(['$.constructor: falta']);
+  });
+});

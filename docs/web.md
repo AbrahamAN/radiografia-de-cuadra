@@ -1,6 +1,6 @@
 # Web (etapa 4)
 
-Estado: **v3, implementada** en `apps/web` (178 tests unitarios y 44 e2e). La v2 aplicó los 10 cambios obligatorios de la verificación; la v3 deja constancia de lo que se probó y de lo que los tests encontraron. Se apoya en `docs/api.md`, `docs/api-diseno.md` y `docs/dominio.md`.
+Estado: **v4, implementada y revisada** en `apps/web` (213 tests unitarios y 51 e2e). La v2 aplicó los 10 cambios obligatorios de la verificación; la v3 deja constancia de lo que se probó y de lo que los tests encontraron. Se apoya en `docs/api.md`, `docs/api-diseno.md` y `docs/dominio.md`.
 
 ## Objetivo
 
@@ -51,7 +51,7 @@ Página pública con los tokens (color, tipografía, espacio, radios, sombras) y
 | `PARAMETRO_INVALIDO` (campo vacío) | Se valida antes de enviar: mensaje junto al campo, sin llamar a la API. |
 | `DIRECCION_NO_ENCONTRADA` | "No encontramos esa dirección" + pista (calle y altura) + ejemplos. Muestra el mensaje de la API si lo hay. |
 | `DIRECCION_FUERA_DE_CABA` | "Esa dirección no está en la Ciudad de Buenos Aires." |
-| `RADIO_INVALIDO` | No debería ocurrir (el selector solo ofrece radios válidos y la URL se normaliza); si pasa, se vuelve a 300 m y se avisa. |
+| `RADIO_INVALIDO` | No debería ocurrir (el selector solo ofrece radios válidos y la URL se normaliza antes de pedir). Si la API igual lo devuelve, se muestra el error con "Volver al buscador"; no se corrige solo. |
 | `PARAMETRO_INVALIDO` por dirección demasiado larga | El campo tiene `maxlength=200`; un texto de solo espacios se trata como vacío. |
 | `LIMITE_DE_USO_EXCEDIDO` | "Hiciste demasiados pedidos" + cuenta regresiva con el `Retry-After` de la API (60 s si falta o no es un número); el botón se habilita al llegar al plazo. La cuenta usa un instante límite (`Date.now() + segundos`), no un `setInterval` acumulado, porque en pestañas en segundo plano el intervalo se atrasa. |
 | `GEOCODIFICADOR_NO_DISPONIBLE` | "El servicio de direcciones no responde" + botón "Reintentar". |
@@ -97,13 +97,12 @@ Página pública con los tokens (color, tipografía, espacio, radios, sombras) y
 | acento | `#1D5A6B` | `#7CC3D4` |
 | sobre acento | `#FFFFFF` | `#10252B` |
 | acento suave | `#E3EEF0` | `#1F3A42` |
-| categóricas 1, 2, 3 | `#1D5A6B`, `#8A5A12`, `#6B6258` | `#7CC3D4`, `#E0B060`, `#B3A99C` |
 
   El **borde decorativo** (separadores) y el **borde de interfaz** (campos, botones) son tokens distintos: el primero da solo 1,44:1 y no puede usarse en un control. Sin rojo/verde de alarma.
 - **Tipografía:** pila de sistema (sin fuentes externas), escala modular, números tabulares para cifras.
 - **Espacio, radios, sombras y movimiento** con valores acotados; respeta `prefers-reduced-motion`.
 - **Modo claro y oscuro:** según `prefers-color-scheme`, con selector manual guardado en `localStorage` (con `try/catch`).
-- Contraste: un test calcula la relación WCAG de cada par de los tokens en claro y oscuro: texto sobre fondo 4,5:1; bordes de interfaz, foco y categóricas 3:1; el borde decorativo queda fuera (solo decora).
+- Contraste: un test calcula la relación WCAG de cada par de los tokens en claro y oscuro: texto sobre fondo 4,5:1; bordes de interfaz y foco 3:1; el borde decorativo queda fuera (solo decora).
 
 ### Componentes
 `Boton`, `CampoDireccion`, `SelectorRadio`, `TarjetaIndicador`, `NumeroPrincipal`, `BarraComparacion`, `Advertencia`, `FuenteDelDato`, `EstadoCargando`, `EstadoError`, `Mapa`, `PieDeAtribucion`.
@@ -149,7 +148,7 @@ Seis direcciones elegidas con datos reales (se evaluaron 40 candidatas con la ca
 |---|---|
 | JS inicial de la portada | menos de 110 kB comprimido (el piso medido es 83 kB: React DOM 68,5 + Router; la meta de 90 kB dejaba menos de 7 kB para toda la app) |
 | Mapa | en un chunk aparte, solo en `/informe` (unos 456 kB comprimidos, medidos) |
-| Lighthouse móvil, **portada** | rendimiento 90 o más (medido 98 en una portada mínima); accesibilidad 100; mejores prácticas 100 |
+| Lighthouse móvil, **portada** | rendimiento 90 o más (medido 98 en una portada mínima del verificador); accesibilidad 100; mejores prácticas 100. **No está automatizado ni medido sobre la pantalla final**: se mide con la web publicada (etapa 5). |
 | Lighthouse móvil, **informe con mapa** | accesibilidad 100 y mejores prácticas 95 o más; rendimiento sin meta de 90 (medido 58 por el mapa; se mide y se informa en el README) |
 | Sin errores en consola, sin advertencias de React | en los e2e |
 | Ancho mínimo | 320 px sin scroll horizontal |
@@ -161,7 +160,7 @@ Seis direcciones elegidas con datos reales (se evaluaron 40 candidatas con la ca
 3. **Contenido**: las frases prohibidas no aparecen en ninguna pantalla (incluida la explicación de advertencias); el catálogo de advertencias de la web cubre todo `CODIGOS_ADVERTENCIA`.
 4. **Contraste**: todos los pares de tokens en claro y oscuro, con los mínimos de arriba.
 4b. **Bundle**: `proj4` no aparece en `dist`; la atribución del mapa aparece una vez; "Worker failed" no aparece en la consola.
-5. **e2e (Playwright)** con la API simulada con las respuestas reales de `docs/ejemplos`: portada, búsqueda, cada ejemplo, cambio de radio (actualiza la URL, mantiene el informe anterior, no pierde el foco), cada error (incluidos red caída, JSON inválido, timeout y `Retry-After`), recarga con el link, teclado solamente, 320 px, modo oscuro. Sin errores de consola (se aceptan los warnings propios del estilo del mapa y de la GPU por software).
+5. **e2e (Playwright)** con la API simulada con las respuestas reales de `docs/ejemplos` y, en `mapa.spec.ts`, con el mapa real de OpenFreeMap: portada, búsqueda, cada ejemplo, cambio de radio (actualiza la URL, pide una sola vez, mantiene el informe anterior y el foco), historial ("atrás" desde un radio inválido), cada error (red caída, 502 con HTML, JSON roto, `Retry-After`, servidor lento), caída del chunk del mapa y de un tile, foco y título al navegar, modo oscuro, 320 px, axe sobre todas las pantallas y sobre el mapa dibujado. El *timeout* de 20 s se prueba en los tests unitarios del cliente, no en e2e; del teclado se prueba el primer Tab ("Saltar al contenido") y buscar sin mouse, no un recorrido completo. Sin errores de consola (se aceptan los warnings propios del estilo del mapa y de la GPU por software).
 6. **Capturas** del catálogo y del informe (claro y oscuro) para el README, generadas por el mismo e2e.
 
 ## Fuera de alcance
@@ -184,3 +183,13 @@ Despliegue (etapa 5). Cuentas, historial, comparar dos direcciones, exportar a P
 - **Pruebas con el navegador real** (Chromium, build de producción, mapa de OpenFreeMap por la red real): los dos estilos del mapa dibujan sin errores de consola, con una sola atribución y marcadores; 13 chequeos de axe (WCAG 2 A y AA) en cinco pantallas y los dos temas; teclado solamente; 320 px sin scroll horizontal; objetivos táctiles de 44 px.
 - **Sin medir:** Lighthouse sobre las pantallas finales (la medición del verificador fue sobre una portada mínima y una página de prueba con mapa) y la web desplegada (etapa 5).
 - **Capturas** para el README: `CAPTURAS=1 npx playwright test e2e/capturas.spec.ts` las regenera en `docs/capturas/` con las respuestas reales de la API.
+
+### Revisión independiente del código (v3 a v4)
+
+Un revisor que no escribió el código encontró 3 defectos de gravedad alta, 7 medios y 8 bajos. Corregidos, cada uno con un test que falla si vuelve (se comprobó con mutaciones):
+
+- **Altos.** (1) La web ignoraba `VITE_API_URL` para pedir el informe (solo andaba con el proxy de desarrollo): ahora sale de `src/config.ts`. (2) Si fallaba la descarga del chunk del mapa o de una pantalla, la página quedaba en blanco: hay un límite de errores alrededor del mapa y de las rutas, con alternativa y botón para reintentar. (3) Un JSON con la clave `__proto__` en `porTipo` o `porCategoria` tiraba abajo toda la app: los rótulos se buscan con `Object.hasOwn` y el validador compartido del dominio también (lo usa el servidor).
+- **Medios.** El mapa no se recrea al cambiar el radio (antes se destruía el contexto WebGL y se volvía a pedir el estilo) y un tile caído ya no lo reemplaza por texto para siempre; los marcadores tienen rol y el mapa es una región con nombre (axe marcaba `aria-prohibited-attr` y `nested-interactive`, que el e2e escondía excluyendo el mapa: ahora no se excluye nada); título de la pestaña, foco al contenido al navegar y región en vivo que anuncia "Informe listo"; la cuenta regresiva ya no está dentro de `role="alert"`; el test de `replace` ahora recorre el historial real.
+- **Bajos.** El informe de la dirección anterior ya no se ve ni un instante al cambiar de dirección (se guarda junto con su dirección); una dirección de más de 200 caracteres en la URL se avisa en lugar de recortarse; `fuente.url` solo se enlaza si es http(s); los años de los textos salen de los datos; el proxy de desarrollo cubre `/docs`.
+- **Decisiones que quedan para la publicación (etapa 5):** reescritura de rutas para recargar en `/informe` en un host estático, política de CSP (el script del tema es inline y MapLibre necesita `blob:`), y si se publican los mapas de código (`build.sourcemap: true`).
+- **Sin verificar:** lectores de pantalla reales (releída de la cuenta regresiva, efecto de `aria-busy`), la web contra la API real con CORS, StrictMode en desarrollo (duplica el pedido y cuenta contra el límite de 20 por minuto, solo en dev), Lighthouse y un CSP efectivo.

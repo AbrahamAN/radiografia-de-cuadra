@@ -1,15 +1,19 @@
 import { Suspense, lazy } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
+import { Boton } from './componentes/Boton';
+import { LimiteDeErrores } from './componentes/LimiteDeErrores';
 import { PieDeAtribucion } from './componentes/PieDeAtribucion';
 import { SelectorDeTema } from './componentes/SelectorDeTema';
+import { usePantalla } from './lib/use-pantalla';
 import Portada from './paginas/Portada';
 
 const Informe = lazy(() => import('./paginas/Informe'));
 const SistemaDeDiseno = lazy(() => import('./paginas/SistemaDeDiseno'));
 
 function NoEncontrada() {
+  usePantalla('Página no encontrada');
   return (
-    <main id="contenido" className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-16">
+    <main id="contenido" tabIndex={-1} className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-16 focus:outline-none">
       <h1 className="m-0 text-3xl font-semibold text-tinta">No encontramos esa página</h1>
       <p className="m-0 text-base text-atenuado">Puede que el enlace esté mal escrito.</p>
       <Link to="/" className="font-semibold">
@@ -38,14 +42,30 @@ export default function App() {
         </div>
       </header>
       <div className="flex-1">
-        <Suspense fallback={<p role="status" className="mx-auto max-w-5xl px-4 py-10 text-atenuado">Cargando…</p>}>
-          <Routes>
-            <Route path="/" element={<Portada />} />
-            <Route path="/informe" element={<Informe />} />
-            <Route path="/sistema-de-diseno" element={<SistemaDeDiseno />} />
-            <Route path="*" element={<NoEncontrada />} />
-          </Routes>
-        </Suspense>
+        {/* Si falla la descarga de una pantalla (red mala, o un deploy nuevo que dejó sin archivo al hash viejo), no queda en blanco. */}
+        <LimiteDeErrores
+          alternativa={(reintentar) => (
+            <main id="contenido" tabIndex={-1} className="mx-auto flex max-w-5xl flex-col items-start gap-4 px-4 py-16 focus:outline-none">
+              <h1 className="m-0 text-3xl font-semibold text-tinta">No pudimos cargar esta pantalla</h1>
+              <p className="m-0 text-base text-atenuado">Puede ser la conexión, o que la web se haya actualizado mientras la tenías abierta.</p>
+              <div className="flex flex-wrap gap-3">
+                <Boton onClick={reintentar}>Reintentar</Boton>
+                <Boton variante="secundario" onClick={() => window.location.reload()}>
+                  Recargar la página
+                </Boton>
+              </div>
+            </main>
+          )}
+        >
+          <Suspense fallback={<p role="status" className="mx-auto max-w-5xl px-4 py-10 text-atenuado">Cargando…</p>}>
+            <Routes>
+              <Route path="/" element={<Portada />} />
+              <Route path="/informe" element={<Informe />} />
+              <Route path="/sistema-de-diseno" element={<SistemaDeDiseno />} />
+              <Route path="*" element={<NoEncontrada />} />
+            </Routes>
+          </Suspense>
+        </LimiteDeErrores>
       </div>
       <PieDeAtribucion />
     </div>

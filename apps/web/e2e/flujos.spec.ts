@@ -90,9 +90,35 @@ test.describe('informe', () => {
     await expect(page).toHaveURL(/radio=300/);
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
     for (const p of pedidos) expect(p).toContain('radio=300');
-    // "atrás" no vuelve a la URL inválida.
+  });
+
+  test('"atrás" desde un radio inválido corregido lleva a la pantalla anterior y no atrapa a la persona', async ({ page }) => {
+    await simularApi(page);
+    await page.goto('/');
+    await page.goto(URL_INFORME('Av. Corrientes 1234', 275));
+    await expect(page).toHaveURL(/radio=300/);
+    await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
+    // Con push en lugar de replace quedaría [/, 275, 300]: atrás volvería a 275, se corregiría otra vez y no se saldría nunca.
     await page.goBack();
-    await expect(page).not.toHaveURL(/radio=275/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Radiografía de la cuadra' })).toBeVisible();
+  });
+
+  test('al abrir un informe el foco va al contenido y la pestaña lleva el título de la dirección', async ({ page }) => {
+    await simularApi(page);
+    await page.goto('/');
+    await expect(page).toHaveTitle('Radiografía de la cuadra');
+    await page.getByLabel(/Dirección en la Ciudad/).fill('Av. Corrientes 1234');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
+    await expect(page.locator('main#contenido')).toBeFocused();
+    await expect(page).toHaveTitle('Corrientes Av. 1234 · Radiografía de la cuadra');
+  });
+
+  test('la región en vivo anuncia que el informe está listo', async ({ page }) => {
+    await simularApi(page);
+    await page.goto(URL_INFORME('Av. Corrientes 1234'));
+    await expect(page.locator('[aria-live="polite"].sr-only')).toHaveText('Informe listo para Corrientes Av. 1234');
   });
 
   test('si el servidor tarda, a los 4 s avisa que puede estar despertando y después muestra el informe', async ({ page }) => {
@@ -126,7 +152,7 @@ test.describe('errores', () => {
   test('Reintentar después de una caída muestra el informe', async ({ page }) => {
     await simularApi(page, (_d, n) => (n === 1 ? { tipo: 'red-caida' } : { tipo: 'informe' }));
     await page.goto(URL_INFORME('Av. Corrientes 1234'));
-    await page.getByRole('alert').getByRole('button', { name: 'Reintentar' }).click();
+    await page.getByRole('button', { name: 'Reintentar' }).click();
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
   });
 

@@ -1,6 +1,7 @@
 import { RADIO_POR_DEFECTO_M, RADIOS_PERMITIDOS_M, type Informe as TipoInforme } from '@radiografia/dominio/contrato';
 import { useEffect, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
+import { ErrorDeApi } from '../api/cliente';
 import { useInforme } from '../api/use-informe';
 import { ListaDeAdvertencias } from '../componentes/Advertencia';
 import { BarraComparacion } from '../componentes/BarraComparacion';
@@ -11,6 +12,7 @@ import { NumeroPrincipal } from '../componentes/NumeroPrincipal';
 import { SelectorRadio } from '../componentes/SelectorRadio';
 import { TarjetaIndicador } from '../componentes/TarjetaIndicador';
 import { formatoNumero, tituloDeDireccion } from '../lib/formato';
+import { usePantalla } from '../lib/use-pantalla';
 import { useTemaEfectivo } from '../lib/use-tema';
 
 export const ESPERA_RADIO_MS = 300;
@@ -31,6 +33,16 @@ const ROTULO_CATEGORIA: Record<string, string> = {
   ruido_general_historico: 'Ruido y vibraciones (categoría histórica)',
 };
 
+/**
+ * Rótulo para una clave que viene de la API. Se mira solo con propiedades propias: una clave como "__proto__" o
+ * "constructor" devolvería un objeto del prototipo y React no puede dibujarlo.
+ */
+export const rotulo = (tabla: Record<string, string>, clave: string): string => (Object.hasOwn(tabla, clave) ? tabla[clave]! : clave);
+
+const anio = (iso: string): string => iso.slice(0, 4);
+
+export const MAXIMO_DIRECCION_URL = 200;
+
 /** Un radio de la URL que no sea uno de los permitidos (abc, 275) cae en el de por defecto. */
 export function radioDeUrl(valor: string | null): { radio: number; valido: boolean } {
   if (valor === null) return { radio: RADIO_POR_DEFECTO_M, valido: true };
@@ -40,7 +52,10 @@ export function radioDeUrl(valor: string | null): { radio: number; valido: boole
 
 export default function Informe() {
   const [params, setParams] = useSearchParams();
-  const direccion = (params.get('direccion') ?? '').trim().replace(/\s+/g, ' ').slice(0, 200);
+  const escrita = (params.get('direccion') ?? '').trim().replace(/\s+/g, ' ');
+  // Más de 200 caracteres no se recorta (se mostraría el informe de otra dirección): se avisa y no se pide nada.
+  const demasiadoLarga = escrita.length > MAXIMO_DIRECCION_URL;
+  const direccion = demasiadoLarga ? '' : escrita;
   const { radio, valido } = radioDeUrl(params.get('radio'));
   const [radioElegido, setRadioElegido] = useState(radio);
   const tema = useTemaEfectivo();
@@ -61,22 +76,33 @@ export default function Informe() {
   }, [radioElegido, radio, direccion, setParams]);
 
   const { estado, informe, error, lento, reintentar } = useInforme(direccion, radio);
-
-  if (!direccion) return <Navigate to="/" replace />;
-
   const titulo = informe ? tituloDeDireccion(informe.direccion) : direccion;
+  usePantalla(informe ? titulo : 'Informe');
+
+  if (escrita === '') return <Navigate to="/" replace />;
+  if (demasiadoLarga) {
+    return (
+      <main id="contenido" tabIndex={-1} className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 focus:outline-none">
+        <EstadoError error={new ErrorDeApi('PARAMETRO_INVALIDO')} onReintentar={() => undefined} />
+      </main>
+    );
+  }
   const cargando = estado === 'cargando';
   const pendiente = cargando || radioElegido !== radio;
 
   return (
-    <main id="contenido" className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
+    <main id="contenido" tabIndex={-1} className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 focus:outline-none">
+      {/* Región en vivo que ya existe cuando llega el informe: así el cambio se anuncia a lectores de pantalla. */}
+      <p aria-live="polite" className="sr-only">
+        {estado === 'listo' && informe ? `Informe listo para ${titulo}` : ''}
+      </p>
       <header className="flex flex-col gap-1">
         <p className="m-0 text-sm font-medium text-atenuado">Informe de la dirección</p>
         <h1 className="m-0 text-3xl font-semibold tracking-tight text-tinta" title={informe?.direccion}>
           {titulo}
         </h1>
         <p className="m-0 text-base text-atenuado">
-          Radio de {radioElegido} metros · hechos y reclamos de 2025
+          Radio de {radioElegido} metros{informe ? ` · hechos y reclamos de ${anio(informe.ventana.desde)}` : ''}
         </p>
       </header>
 
@@ -114,7 +140,8 @@ export function Tarjetas({ informe }: { informe: TipoInforme }) {
   const { delitos, ruido, inundaciones, subte } = informe.indicadores;
   const radio = informe.radioMetros;
   const estacion = subte.estaciones[0];
-  const filas = (obj: Partial<Record<string, number>>, rotulos: Record<string, string>) =>
+  const anioDeLaVentana = anio(informe.ventana.desde);
+  const filas = (obj: Partial<Record<string, number>>) =>
     Object.entries(obj)
       .filter(([, n]) => n !== undefined)
       .sort(([, a], [, b]) => (b ?? 0) - (a ?? 0));
@@ -131,9 +158,9 @@ export function Tarjetas({ informe }: { informe: TipoInforme }) {
         <BarraComparacion conteo={delitos.conteo.total} comparacion={delitos.comparacion} unidad="hechos" />
         {delitos.conteo.total > 0 && (
           <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-            {filas(delitos.conteo.porTipo, ROTULO_TIPO).map(([tipo, n]) => (
+            {filas(delitos.conteo.porTipo).map(([tipo, n]) => (
               <div key={tipo} className="contents">
-                <dt className="text-atenuado">{ROTULO_TIPO[tipo] ?? tipo}</dt>
+                <dt className="text-atenuado">{rotulo(ROTULO_TIPO, tipo)}</dt>
                 <dd className="m-0 text-right font-semibold tabular-nums text-tinta">{formatoNumero(n ?? 0)}</dd>
               </div>
             ))}
@@ -143,7 +170,7 @@ export function Tarjetas({ informe }: { informe: TipoInforme }) {
 
       <TarjetaIndicador
         titulo="Reclamos por ruido"
-        destacado={<NumeroPrincipal etiqueta="reclamos en 2025" valor={ruido.conteo.total} contexto={`dentro de ${radio} m`} />}
+        destacado={<NumeroPrincipal etiqueta={`reclamos en ${anioDeLaVentana}`} valor={ruido.conteo.total} contexto={`dentro de ${radio} m`} />}
         textos={ruido.texto}
         advertencias={ruido.advertencias}
         fuente={ruido.fuente}
@@ -151,9 +178,9 @@ export function Tarjetas({ informe }: { informe: TipoInforme }) {
         <BarraComparacion conteo={ruido.conteo.total} comparacion={ruido.comparacion} unidad="reclamos" />
         {ruido.conteo.total > 0 && (
           <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-            {filas(ruido.conteo.porCategoria, ROTULO_CATEGORIA).map(([cat, n]) => (
+            {filas(ruido.conteo.porCategoria).map(([cat, n]) => (
               <div key={cat} className="contents">
-                <dt className="text-atenuado">{ROTULO_CATEGORIA[cat] ?? cat}</dt>
+                <dt className="text-atenuado">{rotulo(ROTULO_CATEGORIA, cat)}</dt>
                 <dd className="m-0 text-right font-semibold tabular-nums text-tinta">{formatoNumero(n ?? 0)}</dd>
               </div>
             ))}
@@ -162,7 +189,7 @@ export function Tarjetas({ informe }: { informe: TipoInforme }) {
       </TarjetaIndicador>
 
       <TarjetaIndicador
-        titulo="Anegamiento (relevamiento de 2019)"
+        titulo={`Anegamiento (relevamiento de ${anio(inundaciones.fuente.fechaDato)})`}
         destacado={
           <p className="m-0 text-2xl font-semibold leading-tight text-tinta">
             {inundaciones.resultado.dentroDeSector ? 'Dentro de una zona identificada' : 'Fuera de las zonas del relevamiento'}

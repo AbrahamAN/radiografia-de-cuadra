@@ -27,19 +27,25 @@ export interface EstadoErrorProps {
   onReintentar: () => void;
 }
 
-/** Título, explicación y una acción. El código de la API nunca se muestra. */
+/**
+ * Título, explicación y una acción. El código de la API nunca se muestra.
+ * Solo el título y la explicación están en la región de alerta: la cuenta regresiva del botón cambia cada segundo
+ * y, adentro de una alerta, un lector de pantalla la volvería a leer entera en cada cambio.
+ */
 export function EstadoError({ error, onReintentar }: EstadoErrorProps) {
   const { titulo, explicacion, accion } = MENSAJES_DE_ERROR[error.codigo];
   const espera = useCuentaRegresiva(error.reintentarEnSegundos ?? ESPERA_POR_DEFECTO_S);
   const esperando = accion === 'esperar' && espera > 0;
 
   return (
-    <div role="alert" className="flex flex-col gap-3 rounded-tarjeta border border-borde-ui bg-superficie p-5">
-      <h2 className="m-0 text-xl font-semibold text-tinta">{titulo}</h2>
-      <p className="m-0 text-base text-atenuado">{explicacion}</p>
-      {error.codigo === 'DIRECCION_NO_ENCONTRADA' && error.message && (
-        <p className="m-0 text-sm text-atenuado">Respuesta del servicio de direcciones: {error.message}</p>
-      )}
+    <div className="flex flex-col gap-3 rounded-tarjeta border border-borde-ui bg-superficie p-5">
+      <div role="alert" className="flex flex-col gap-3">
+        <h2 className="m-0 text-xl font-semibold text-tinta">{titulo}</h2>
+        <p className="m-0 text-base text-atenuado">{explicacion}</p>
+        {error.codigo === 'DIRECCION_NO_ENCONTRADA' && error.message && (
+          <p className="m-0 text-sm text-atenuado">Respuesta del servicio de direcciones: {error.message}</p>
+        )}
+      </div>
       <div className="flex flex-wrap gap-3">
         {accion === 'reintentar' && <Boton onClick={onReintentar}>Reintentar</Boton>}
         {accion === 'esperar' && (

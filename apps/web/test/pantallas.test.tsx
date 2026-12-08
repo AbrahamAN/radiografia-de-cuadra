@@ -153,7 +153,8 @@ describe('Informe: estados', () => {
     verPantalla('/informe?direccion=Av.+Corrientes+1234');
     const alerta = await screen.findByRole('alert');
     expect(alerta).toHaveTextContent('No pudimos conectar con el servidor');
-    await userEvent.setup().click(within(alerta).getByRole('button', { name: 'Reintentar' }));
+    // El botón está al lado de la alerta, no adentro (la cuenta regresiva no debe releerse cada segundo).
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('region', { name: 'Delitos registrados' })).toBeInTheDocument();
     expect(fetchSimulado).toHaveBeenCalledTimes(2);
   });

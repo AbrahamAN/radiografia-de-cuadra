@@ -170,9 +170,10 @@ export function validarContraEsquema(valor: unknown, esquema: Esquema, ruta = '$
       if (typeof valor !== 'object' || Array.isArray(valor)) return [`${ruta}: se esperaba object`];
       const obj = valor as Record<string, unknown>;
       if (esquema.properties) {
-        for (const clave of esquema.required ?? []) if (!(clave in obj)) problemas.push(`${ruta}.${clave}: falta`);
+        // Object.hasOwn y no `in` ni `[clave]`: un JSON con la clave "__proto__" no puede hacerse pasar por una propiedad conocida.
+        for (const clave of esquema.required ?? []) if (!Object.hasOwn(obj, clave)) problemas.push(`${ruta}.${clave}: falta`);
         for (const [clave, v] of Object.entries(obj)) {
-          const hijo = esquema.properties[clave];
+          const hijo = Object.hasOwn(esquema.properties, clave) ? esquema.properties[clave] : undefined;
           // Modo tolerante (el cliente): una clave que la API agregue después no rompe la web.
           if (!hijo) {
             if (!opciones.tolerante) problemas.push(`${ruta}.${clave}: no figura en el contrato`);

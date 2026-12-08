@@ -1,11 +1,13 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { CampoDireccion } from '../componentes/CampoDireccion';
 import { EJEMPLOS, ENLACE_AL_INFORME } from '../ejemplos';
+import { NOMBRE_DEL_SITIO, usePantalla } from '../lib/use-pantalla';
 
 export default function Portada() {
   const navegar = useNavigate();
+  usePantalla(NOMBRE_DEL_SITIO);
   return (
-    <main id="contenido" className="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-10">
+    <main id="contenido" tabIndex={-1} className="mx-auto flex max-w-5xl flex-col gap-10 px-4 py-10 focus:outline-none">
       <section className="flex flex-col gap-4">
         <h1 className="m-0 text-4xl font-semibold tracking-tight text-tinta sm:text-5xl">Radiografía de la cuadra</h1>
         <p className="m-0 max-w-2xl text-lg text-atenuado">

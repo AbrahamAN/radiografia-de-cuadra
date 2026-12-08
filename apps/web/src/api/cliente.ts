@@ -6,6 +6,7 @@ import {
   type CodigoError,
   type Informe,
 } from '@radiografia/dominio/contrato';
+import { urlApi } from '../config';
 import { leerRetryAfter } from '../lib/cuenta-regresiva';
 
 /** Errores de la API más los que solo existen en el navegador. */
@@ -29,7 +30,7 @@ export interface OpcionesPedido {
   /** Para cancelar el pedido cuando la persona hace otra búsqueda o cambia el radio. */
   senal?: AbortSignal;
   traer?: typeof fetch;
-  /** Prefijo de la API. Vacío: mismo origen (en desarrollo, el proxy de Vite). */
+  /** Prefijo de la API. Por defecto, VITE_API_URL; vacío: mismo origen (en desarrollo, el proxy de Vite). */
   urlBase?: string;
   timeoutMs?: number;
 }
@@ -60,7 +61,7 @@ function conTiempoMaximo(senal: AbortSignal | undefined, timeoutMs: number): { s
  * Lanza `ErrorDeApi` con un código estable; una cancelación lanza el AbortError original.
  */
 export async function pedirInforme(opciones: OpcionesPedido): Promise<Informe> {
-  const { direccion, radio, senal, traer = fetch, urlBase = '', timeoutMs = TIMEOUT_POR_DEFECTO_MS } = opciones;
+  const { direccion, radio, senal, traer = fetch, urlBase = urlApi(), timeoutMs = TIMEOUT_POR_DEFECTO_MS } = opciones;
   const url = `${urlBase}/v1/informe?${new URLSearchParams({ direccion, radio: String(radio) })}`;
   const tiempo = conTiempoMaximo(senal, timeoutMs);
 

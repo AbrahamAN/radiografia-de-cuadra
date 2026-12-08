@@ -12,7 +12,9 @@ export default defineConfig({
   server: {
     port: 5173,
     // En desarrollo la web y la API comparten origen: no hace falta CORS.
-    proxy: { '/v1': { target: process.env['API_URL'] ?? 'http://localhost:3456', changeOrigin: true } },
+    proxy: Object.fromEntries(
+      ['/v1', '/docs', '/docs-json'].map((ruta) => [ruta, { target: process.env['API_URL'] ?? 'http://localhost:3456', changeOrigin: true }]),
+    ),
     fs: { allow: ['../..'] },
   },
   build: { sourcemap: true },
