@@ -160,8 +160,9 @@ function textoComparacion(conteo: number, c: Comparacion | null, sustantivo: 'he
   if (conteo === 0) {
     return [`0 ${sustantivo}; el ${formatoPct(c.percentilIgual)}% de la ciudad también tiene 0 en este radio.`];
   }
+  const igual = c.percentilIgual > 0 ? `; el ${formatoPct(c.percentilIgual)}% tiene lo mismo` : '';
   return [
-    `El ${formatoPct(c.percentilMenor)}% de la ciudad tiene menos ${sustantivo} que esta zona; el ${formatoPct(c.percentilIgual)}% tiene lo mismo (mediana de la ciudad: ${formatoNum(c.medianaCiudad)}, sobre ${formatoNum(c.puntosGrilla)} puntos).`,
+    `El ${formatoPct(c.percentilMenor)}% de la ciudad tiene menos ${sustantivo} que esta zona${igual} (mediana de la ciudad: ${formatoNum(c.medianaCiudad)}, sobre ${formatoNum(c.puntosGrilla)} puntos).`,
   ];
 }
 

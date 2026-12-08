@@ -14,6 +14,13 @@ export interface UniversoDelitos {
   descartadas: number;
 }
 
+/** Ubicación utilizable de un delito, o null si la coordenada es nula, está en 0,0 o queda fuera de la Ciudad. */
+export function ubicacionValida(d: Delito, limite: Limite = limiteRectangular()): Punto | null {
+  if (d.lat === null || d.lon === null || (d.lat === 0 && d.lon === 0)) return null;
+  const punto = { lat: d.lat, lon: d.lon };
+  return dentroDelLimiteConTolerancia(punto, limite) ? punto : null;
+}
+
 /** Aplica el universo por tipo y descarta coordenadas inválidas (NULL, 0,0, fuera de CABA). */
 export function prepararDelitos(
   delitos: Iterable<Delito>,
@@ -27,12 +34,8 @@ export function prepararDelitos(
   for (const d of delitos) {
     if (!pedidos.has(d.tipo)) continue;
     filas++;
-    if (d.lat === null || d.lon === null || (d.lat === 0 && d.lon === 0)) {
-      descartadas++;
-      continue;
-    }
-    const punto = { lat: d.lat, lon: d.lon };
-    if (!dentroDelLimiteConTolerancia(punto, limite)) {
+    const punto = ubicacionValida(d, limite);
+    if (!punto) {
       descartadas++;
       continue;
     }

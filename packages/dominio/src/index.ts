@@ -10,3 +10,4 @@ export * from './percentil';
 export * from './geocodificador';
 export * from './informe';
 export * from './consultas';
+export * from './grilla';
