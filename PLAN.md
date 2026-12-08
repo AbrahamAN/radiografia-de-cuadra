@@ -33,4 +33,22 @@ Urbicota (normativa del lote): https://urbicota.com.ar/guias/smp-como-encontrar-
 4. **Web.** Buscador de dirección, mapa e informe, con direcciones de ejemplo.
 5. **Publicación.** CI, deploy y README con fuentes, fechas y límites.
 
+## Requisito transversal: design system
+
+Tanto el front como el backend tienen que tener su propio design system, o al menos sus
+partes más importantes y llamativas, y mostrarse en el README o en otra parte visible del
+proyecto.
+
+- **Front:** tokens (color, tipografía, espaciado), componentes clave (buscador, tarjeta de
+  indicador, mapa, informe) y una página de catálogo publicada.
+- **Backend:** convenciones de la API como "design system" del contrato: formato de errores,
+  nombres y unidades de los indicadores, versionado, ejemplos de respuesta y diagrama de
+  puertos y adaptadores.
+- Cada etapa 2 a 5 debe dejar su parte documentada para mostrarla en el README.
+
+## Método de investigación
+
+Cada hallazgo de fuentes pasa por el ciclo investigador > redactor > verificador > resultado.
+Si el verificador encuentra algo, vuelve al investigador. Registro en `docs/fuentes.md`.
+
 Próximo paso: etapa 1. Si los datos no alcanzan, decirlo antes de programar.
