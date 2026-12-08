@@ -269,3 +269,25 @@ describe('CORS', () => {
     }
   });
 });
+
+describe('CORS expone Retry-After', () => {
+  it('Access-Control-Expose-Headers incluye Retry-After para un origen permitido', async () => {
+    const c = await crearAppDePrueba({ configuracion: { origenesPermitidos: ['https://cuadra.example'] } });
+    try {
+      const r = await request(c.app.getHttpServer()).get('/v1/salud').set('Origin', 'https://cuadra.example');
+      expect(r.headers['access-control-expose-headers']).toMatch(/Retry-After/i);
+    } finally {
+      await c.cerrar();
+    }
+  });
+
+  it('el informe trae el punto de la estación más cercana', async () => {
+    const c = await crearAppDePrueba();
+    try {
+      const r = await request(c.app.getHttpServer()).get('/v1/informe').query({ direccion: 'Santa Fe 1234' });
+      expect(r.body.indicadores.subte.estaciones[0].punto).toEqual({ lat: -34.595, lon: -58.41 });
+    } finally {
+      await c.cerrar();
+    }
+  });
+});

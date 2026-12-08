@@ -1,0 +1,128 @@
+{
+  "direccion": "RIVADAVIA AV. 11000, CABA",
+  "centro": {
+    "lat": -34.639166,
+    "lon": -58.518662
+  },
+  "radioMetros": 300,
+  "ventana": {
+    "desde": "2025-01-01",
+    "hasta": "2025-12-31"
+  },
+  "generadoEn": "2026-12-08T17:34:40.827Z",
+  "indicadores": {
+    "delitos": {
+      "conteo": {
+        "total": 187,
+        "porTipo": {
+          "Hurto": 81,
+          "Lesiones": 22,
+          "Robo": 84
+        }
+      },
+      "universo": {
+        "filas": 111332,
+        "descartadas": 1675,
+        "validas": 109657
+      },
+      "comparacion": {
+        "percentilMenor": 69.6,
+        "percentilIgual": 0.1,
+        "medianaCiudad": 122,
+        "puntosGrilla": 2927,
+        "banda": "alto"
+      },
+      "texto": [
+        "Hechos registrados en el Mapa del Delito dentro de 300 m: 187 (ubicación aproximada, datos 2025 preliminares).",
+        "El 69,6% de la ciudad tiene menos hechos que esta zona; el 0,1% tiene lo mismo (mediana de la ciudad: 122, sobre 2.927 puntos)."
+      ],
+      "advertencias": [
+        "UBICACION_APROXIMADA",
+        "DATOS_2025_EN_REVISION",
+        "SIN_COMPARACION_ANUAL"
+      ],
+      "fuente": {
+        "nombre": "Delitos (Mapa del Delito), Ministerio de Justicia y Seguridad",
+        "url": "https://data.buenosaires.gob.ar/dataset/delitos",
+        "licencia": "Creative Commons Attribution (CC-BY)",
+        "fechaDato": "2025-12-31"
+      }
+    },
+    "ruido": {
+      "conteo": {
+        "total": 2,
+        "porCategoria": {
+          "fuentes_fijas_comerciales": 2
+        }
+      },
+      "universo": {
+        "filas": 3915,
+        "sinUbicacion": 15
+      },
+      "comparacion": {
+        "percentilMenor": 33.9,
+        "percentilIgual": 10.4,
+        "medianaCiudad": 3,
+        "puntosGrilla": 2927,
+        "banda": "medio"
+      },
+      "texto": [
+        "Reclamos de ruido y vibraciones al sistema de atención ciudadana dentro de 300 m durante 2025: 2. Refleja cuánto se reclama, no cuánto ruido hay.",
+        "El 33,9% de la ciudad tiene menos reclamos que esta zona; el 10,4% tiene lo mismo (mediana de la ciudad: 3, sobre 2.927 puntos)."
+      ],
+      "advertencias": [
+        "SIN_COMPARACION_ANUAL"
+      ],
+      "fuente": {
+        "nombre": "Sistema Único de Atención Ciudadana (SUACI) / BA Colaborativa",
+        "url": "https://data.buenosaires.gob.ar/dataset/sistema-unico-atencion-ciudadana",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2025-12-31"
+      }
+    },
+    "inundaciones": {
+      "resultado": {
+        "dentroDeSector": true,
+        "clasif": "Sector Crítico",
+        "distanciaASectorMetros": 0
+      },
+      "texto": [
+        "La dirección está dentro de una zona identificada como \"Sector Crítico\" en el relevamiento de 2019."
+      ],
+      "advertencias": [
+        "DATO_2019"
+      ],
+      "fuente": {
+        "nombre": "Sitios pasibles de anegamiento por precipitación",
+        "url": "https://data.buenosaires.gob.ar/dataset/sitios-posibles-anegamiento",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2019-07-15"
+      }
+    },
+    "subte": {
+      "estaciones": [
+        {
+          "nombre": "San Pedrito",
+          "linea": "A",
+          "distanciaMetros": 4582.6681527,
+          "punto": {
+            "lat": -34.63070606055325,
+            "lon": -58.469639501989754
+          }
+        }
+      ],
+      "texto": [
+        "Estación más cercana: San Pedrito (línea A), a 4.583 m en línea recta (según archivo de 2022-11)."
+      ],
+      "advertencias": [],
+      "fuente": {
+        "nombre": "Estaciones de subte (SBASE)",
+        "url": "https://data.buenosaires.gob.ar/dataset/subte-estaciones",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2022-11-15"
+      }
+    }
+  },
+  "advertencias": [],
+  "atribucion": "Datos: Gobierno de la Ciudad de Buenos Aires, BA Data. Licencias CC-BY indicadas por fuente."
+}

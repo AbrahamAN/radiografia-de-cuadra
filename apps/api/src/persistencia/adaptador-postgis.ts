@@ -93,14 +93,15 @@ export class AdaptadorPostgis implements ConsultasCiudad {
   }
 
   async estacionesMasCercanas(centro: Punto, cantidad: number): Promise<EstacionCercana[]> {
-    const { rows } = await this.db.query<{ nombre: string; linea: string; distancia: number }>(
-      `SELECT nombre, linea, ST_Distance(geom, ${PUNTO('$1', '$2')}, false)::float8 AS distancia
+    const { rows } = await this.db.query<{ nombre: string; linea: string; distancia: number; lon: number; lat: number }>(
+      `SELECT nombre, linea, ST_Distance(geom, ${PUNTO('$1', '$2')}, false)::float8 AS distancia,
+              ST_X(geom::geometry)::float8 AS lon, ST_Y(geom::geometry)::float8 AS lat
          FROM estacion_subte
         ORDER BY distancia, id
         LIMIT $3::int`,
       [centro.lon, centro.lat, cantidad],
     );
-    return rows.map((r) => ({ nombre: r.nombre, linea: r.linea, distanciaMetros: r.distancia }));
+    return rows.map((r) => ({ nombre: r.nombre, linea: r.linea, distanciaMetros: r.distancia, punto: { lat: r.lat, lon: r.lon } }));
   }
 
   async circuloCompleto(centro: Punto, radioMetros: number): Promise<boolean> {

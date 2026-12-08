@@ -1,0 +1,130 @@
+{
+  "direccion": "HONDURAS 5000, CABA",
+  "centro": {
+    "lat": -34.58897,
+    "lon": -58.429909
+  },
+  "radioMetros": 300,
+  "ventana": {
+    "desde": "2025-01-01",
+    "hasta": "2025-12-31"
+  },
+  "generadoEn": "2026-12-08T17:34:39.558Z",
+  "indicadores": {
+    "delitos": {
+      "conteo": {
+        "total": 468,
+        "porTipo": {
+          "Hurto": 301,
+          "Lesiones": 24,
+          "Robo": 143
+        }
+      },
+      "universo": {
+        "filas": 111332,
+        "descartadas": 1675,
+        "validas": 109657
+      },
+      "comparacion": {
+        "percentilMenor": 96.7,
+        "percentilIgual": 0,
+        "medianaCiudad": 122,
+        "puntosGrilla": 2927,
+        "banda": "alto"
+      },
+      "texto": [
+        "Hechos registrados en el Mapa del Delito dentro de 300 m: 468 (ubicación aproximada, datos 2025 preliminares).",
+        "El 96,7% de la ciudad tiene menos hechos que esta zona (mediana de la ciudad: 122, sobre 2.927 puntos)."
+      ],
+      "advertencias": [
+        "UBICACION_APROXIMADA",
+        "DATOS_2025_EN_REVISION",
+        "SIN_COMPARACION_ANUAL"
+      ],
+      "fuente": {
+        "nombre": "Delitos (Mapa del Delito), Ministerio de Justicia y Seguridad",
+        "url": "https://data.buenosaires.gob.ar/dataset/delitos",
+        "licencia": "Creative Commons Attribution (CC-BY)",
+        "fechaDato": "2025-12-31"
+      }
+    },
+    "ruido": {
+      "conteo": {
+        "total": 38,
+        "porCategoria": {
+          "fuentes_fijas_comerciales": 36,
+          "fuentes_fijas_no_comerciales_y_moviles": 2
+        }
+      },
+      "universo": {
+        "filas": 3915,
+        "sinUbicacion": 15
+      },
+      "comparacion": {
+        "percentilMenor": 99.1,
+        "percentilIgual": 0.1,
+        "medianaCiudad": 3,
+        "puntosGrilla": 2927,
+        "banda": "alto"
+      },
+      "texto": [
+        "Reclamos de ruido y vibraciones al sistema de atención ciudadana dentro de 300 m durante 2025: 38. Refleja cuánto se reclama, no cuánto ruido hay.",
+        "El 99,1% de la ciudad tiene menos reclamos que esta zona; el 0,1% tiene lo mismo (mediana de la ciudad: 3, sobre 2.927 puntos)."
+      ],
+      "advertencias": [
+        "SIN_COMPARACION_ANUAL"
+      ],
+      "fuente": {
+        "nombre": "Sistema Único de Atención Ciudadana (SUACI) / BA Colaborativa",
+        "url": "https://data.buenosaires.gob.ar/dataset/sistema-unico-atencion-ciudadana",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2025-12-31"
+      }
+    },
+    "inundaciones": {
+      "resultado": {
+        "dentroDeSector": false,
+        "clasif": "Sector Crítico",
+        "distanciaASectorMetros": 1189.43041448
+      },
+      "texto": [
+        "La dirección no figura en el relevamiento de 2019.",
+        "El sector más cercano del relevamiento queda a 1.189 m."
+      ],
+      "advertencias": [
+        "DATO_2019"
+      ],
+      "fuente": {
+        "nombre": "Sitios pasibles de anegamiento por precipitación",
+        "url": "https://data.buenosaires.gob.ar/dataset/sitios-posibles-anegamiento",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2019-07-15"
+      }
+    },
+    "subte": {
+      "estaciones": [
+        {
+          "nombre": "Plaza Italia",
+          "linea": "D",
+          "distanciaMetros": 1158.5999166,
+          "punto": {
+            "lat": -34.5814110535123,
+            "lon": -58.421198278781375
+          }
+        }
+      ],
+      "texto": [
+        "Estación más cercana: Plaza Italia (línea D), a 1.159 m en línea recta (según archivo de 2022-11)."
+      ],
+      "advertencias": [],
+      "fuente": {
+        "nombre": "Estaciones de subte (SBASE)",
+        "url": "https://data.buenosaires.gob.ar/dataset/subte-estaciones",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2022-11-15"
+      }
+    }
+  },
+  "advertencias": [],
+  "atribucion": "Datos: Gobierno de la Ciudad de Buenos Aires, BA Data. Licencias CC-BY indicadas por fuente."
+}

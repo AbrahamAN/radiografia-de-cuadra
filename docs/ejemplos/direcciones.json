@@ -1,0 +1,72 @@
+{
+  "_nota": "Direcciones de ejemplo de la web. Los valores se midieron el 2026-12-08 con la API y los datos reales (radio 300 m). Cambian si cambian los datos cargados.",
+  "radioMetros": 300,
+  "ejemplos": [
+    {
+      "direccion": "Av. Corrientes 1234",
+      "muestra": "Microcentro: muchos hechos registrados y el subte a pocos metros.",
+      "esperado": {
+        "delitos": 744,
+        "ruido": 12,
+        "anegamiento": "fuera",
+        "subteMetros": 275,
+        "radioCortado": false
+      }
+    },
+    {
+      "direccion": "Honduras 5000",
+      "muestra": "Una de las zonas con más reclamos por ruido de la Ciudad.",
+      "esperado": {
+        "delitos": 468,
+        "ruido": 38,
+        "anegamiento": "fuera",
+        "subteMetros": 1159,
+        "radioCortado": false
+      }
+    },
+    {
+      "direccion": "Av. Triunvirato 4000",
+      "muestra": "Dentro de un sector del relevamiento de anegamiento de 2019.",
+      "esperado": {
+        "delitos": 96,
+        "ruido": 4,
+        "anegamiento": "dentro",
+        "subteMetros": 320,
+        "radioCortado": false
+      }
+    },
+    {
+      "direccion": "Av. Rivadavia 11000",
+      "muestra": "Dentro de un sector del relevamiento y con el subte a más de 4 km.",
+      "esperado": {
+        "delitos": 187,
+        "ruido": 2,
+        "anegamiento": "dentro",
+        "subteMetros": 4583,
+        "radioCortado": false
+      }
+    },
+    {
+      "direccion": "Av. Don Pedro de Mendoza 1500",
+      "muestra": "Un radio que se corta con el límite de la Ciudad.",
+      "esperado": {
+        "delitos": 226,
+        "ruido": 0,
+        "anegamiento": "dentro",
+        "subteMetros": 2547,
+        "radioCortado": true
+      }
+    },
+    {
+      "direccion": "Av. Castañares 4000",
+      "muestra": "Pocos hechos registrados y ningún reclamo por ruido.",
+      "esperado": {
+        "delitos": 17,
+        "ruido": 0,
+        "anegamiento": "fuera",
+        "subteMetros": 1851,
+        "radioCortado": false
+      }
+    }
+  ]
+}

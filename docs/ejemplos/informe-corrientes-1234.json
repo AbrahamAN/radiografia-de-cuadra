@@ -9,7 +9,7 @@
     "desde": "2025-01-01",
     "hasta": "2025-12-31"
   },
-  "generadoEn": "2026-12-08T14:48:50.550Z",
+  "generadoEn": "2026-12-08T17:34:38.926Z",
   "indicadores": {
     "delitos": {
       "conteo": {
@@ -106,7 +106,11 @@
         {
           "nombre": "Tribunales - Teatro Colón",
           "linea": "D",
-          "distanciaMetros": 274.92908683
+          "distanciaMetros": 274.92908683,
+          "punto": {
+            "lat": -34.601586388942174,
+            "lon": -58.38514600302589
+          }
         }
       ],
       "texto": [

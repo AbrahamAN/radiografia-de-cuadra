@@ -1,0 +1,131 @@
+{
+  "direccion": "DON PEDRO DE MENDOZA AV. 1500, CABA",
+  "centro": {
+    "lat": -34.63723,
+    "lon": -58.356169
+  },
+  "radioMetros": 300,
+  "ventana": {
+    "desde": "2025-01-01",
+    "hasta": "2025-12-31"
+  },
+  "generadoEn": "2026-12-08T17:34:41.454Z",
+  "indicadores": {
+    "delitos": {
+      "conteo": {
+        "total": 226,
+        "porTipo": {
+          "Homicidios": 2,
+          "Hurto": 55,
+          "Lesiones": 41,
+          "Robo": 128
+        }
+      },
+      "universo": {
+        "filas": 111332,
+        "descartadas": 1675,
+        "validas": 109657
+      },
+      "comparacion": {
+        "percentilMenor": 77.3,
+        "percentilIgual": 0.1,
+        "medianaCiudad": 122,
+        "puntosGrilla": 2927,
+        "banda": "alto"
+      },
+      "texto": [
+        "Hechos registrados en el Mapa del Delito dentro de 300 m: 226 (ubicación aproximada, datos 2025 preliminares).",
+        "El 77,3% de la ciudad tiene menos hechos que esta zona; el 0,1% tiene lo mismo (mediana de la ciudad: 122, sobre 2.927 puntos).",
+        "Parte del radio queda fuera de la Ciudad; el conteo puede ser menor."
+      ],
+      "advertencias": [
+        "UBICACION_APROXIMADA",
+        "DATOS_2025_EN_REVISION",
+        "SIN_COMPARACION_ANUAL"
+      ],
+      "fuente": {
+        "nombre": "Delitos (Mapa del Delito), Ministerio de Justicia y Seguridad",
+        "url": "https://data.buenosaires.gob.ar/dataset/delitos",
+        "licencia": "Creative Commons Attribution (CC-BY)",
+        "fechaDato": "2025-12-31"
+      }
+    },
+    "ruido": {
+      "conteo": {
+        "total": 0,
+        "porCategoria": {}
+      },
+      "universo": {
+        "filas": 3915,
+        "sinUbicacion": 15
+      },
+      "comparacion": {
+        "percentilMenor": 0,
+        "percentilIgual": 21.1,
+        "medianaCiudad": 3,
+        "puntosGrilla": 2927,
+        "banda": null
+      },
+      "texto": [
+        "Reclamos de ruido y vibraciones al sistema de atención ciudadana dentro de 300 m durante 2025: 0. Refleja cuánto se reclama, no cuánto ruido hay.",
+        "0 reclamos; el 21,1% de la ciudad también tiene 0 en este radio.",
+        "Parte del radio queda fuera de la Ciudad; el conteo puede ser menor."
+      ],
+      "advertencias": [
+        "SIN_COMPARACION_ANUAL"
+      ],
+      "fuente": {
+        "nombre": "Sistema Único de Atención Ciudadana (SUACI) / BA Colaborativa",
+        "url": "https://data.buenosaires.gob.ar/dataset/sistema-unico-atencion-ciudadana",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2025-12-31"
+      }
+    },
+    "inundaciones": {
+      "resultado": {
+        "dentroDeSector": true,
+        "clasif": "Sector Crítico",
+        "distanciaASectorMetros": 0
+      },
+      "texto": [
+        "La dirección está dentro de una zona identificada como \"Sector Crítico\" en el relevamiento de 2019."
+      ],
+      "advertencias": [
+        "DATO_2019"
+      ],
+      "fuente": {
+        "nombre": "Sitios pasibles de anegamiento por precipitación",
+        "url": "https://data.buenosaires.gob.ar/dataset/sitios-posibles-anegamiento",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2019-07-15"
+      }
+    },
+    "subte": {
+      "estaciones": [
+        {
+          "nombre": "Constitucion",
+          "linea": "C",
+          "distanciaMetros": 2547.03770066,
+          "punto": {
+            "lat": -34.627618063975376,
+            "lon": -58.38143804863668
+          }
+        }
+      ],
+      "texto": [
+        "Estación más cercana: Constitucion (línea C), a 2.547 m en línea recta (según archivo de 2022-11)."
+      ],
+      "advertencias": [],
+      "fuente": {
+        "nombre": "Estaciones de subte (SBASE)",
+        "url": "https://data.buenosaires.gob.ar/dataset/subte-estaciones",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2022-11-15"
+      }
+    }
+  },
+  "advertencias": [
+    "RADIO_CORTADO_POR_LIMITE"
+  ],
+  "atribucion": "Datos: Gobierno de la Ciudad de Buenos Aires, BA Data. Licencias CC-BY indicadas por fuente."
+}

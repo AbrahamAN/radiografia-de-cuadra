@@ -59,6 +59,8 @@ export async function crearApp(deps: Dependencias): Promise<INestApplication> {
   app.enableCors({
     origin: configuracion.origenesPermitidos.length > 0 ? configuracion.origenesPermitidos : false,
     methods: ['GET'],
+    // Sin esto el navegador no deja leer Retry-After y la web no puede mostrar la cuenta regresiva.
+    exposedHeaders: ['Retry-After'],
   });
 
   const documento = SwaggerModule.createDocument(

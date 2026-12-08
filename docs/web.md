@@ -1,0 +1,173 @@
+# Web (etapa 4)
+
+Estado: **v2**, corregida con los 10 cambios obligatorios de la verificación (stack probado con un proyecto mínimo, mapa renderizado en Chromium, tree-shaking y contraste medidos). Se apoya en `docs/api.md`, `docs/api-diseno.md` y `docs/dominio.md`.
+
+## Objetivo
+
+Que cualquiera ponga una dirección de CABA y vea, en una pantalla, el informe de la API: cuatro indicadores con su fuente y sus límites, un mapa con el radio y las direcciones de ejemplo para probar sin escribir. Es un proyecto de portfolio: tiene que cargar rápido, verse cuidado y mostrar el sistema de diseño.
+
+## Stack
+
+| Pieza | Elección (versión probada) | Por qué |
+|---|---|---|
+| Build y dev | Vite 8.4.2 | Lo mismo que el proyecto anterior; rápido. |
+| UI | React y React DOM 19.3.1, TypeScript 5.9 estricto | El stack del autor. |
+| Estilos | Tailwind y `@tailwindcss/vite` 4.3.5, tokens en `@theme` | Los tokens del sistema de diseño son variables CSS: la fuente de verdad es un solo archivo. |
+| Mapa | MapLibre GL JS 6.21.0, **cargado bajo demanda**, con imports nombrados | La portada no paga el peso del mapa. MapLibre 6 no tiene export default. |
+| Rutas | React Router **^7** (7.18.7; la 8 ya existe y no se usa) | El informe se comparte con un link. |
+| Tests | Vitest 5.1.2, Testing Library (react 16.3.3, dom 10.4.2, jest-dom 8.0.0, user-event 14.6.14), jsdom 31; Playwright 1.65.2 (Chromium) para e2e y capturas; Lighthouse 13.7 | `@testing-library/dom` se declara como dependencia propia. |
+| Contrato compartido | `@radiografia/dominio/contrato`: radios, códigos, esquema y validador, y tipos | La web no redefine el contrato y no arrastra `proj4`. |
+
+- Con el subpath `contrato` (y `"sideEffects": false`) el JS inicial baja de 131 a 83 kB comprimidos: sin eso entraba `proj4` (48 kB). Un test falla si `proj4` aparece en el bundle.
+- **Worker de MapLibre:** el build de Vite no emite `maplibre-gl-worker.mjs`; hay que importarlo con `?url` y llamar a `setWorkerUrl` antes de crear el mapa. Un e2e falla si la consola dice "Worker failed".
+- jsdom no tiene WebGL: en los tests de componentes `Mapa` se reemplaza por un doble; el mapa real solo se prueba en Playwright.
+
+## Pantallas
+
+### `/` Portada
+- Título, una frase que dice qué es y qué **no** es ("conteos de datos abiertos, no una calificación de seguridad").
+- Buscador: un campo de dirección y el botón "Ver informe". Enter también envía.
+- Direcciones de ejemplo (botones) para probar sin escribir. Cada una se verificó contra la API real (ver "Ejemplos").
+- Pie con las fuentes y la atribución CC-BY.
+
+### `/informe?direccion=…&radio=300` Informe
+- La URL es el estado: se puede compartir, recargar y usar el botón atrás.
+- Encabezado con la dirección. La API devuelve la normalizada por USIG en mayúsculas y con sufijo (`CORRIENTES AV. 1234, CABA`): la web la muestra en formato de título ("Corrientes Av. 1234") sin el ", CABA" y conserva el texto original en el `title`. Lo prueba un test con el ejemplo real.
+- Radio activo y selector de radio (150 a 500, de a 50).
+- Mapa: marcador de la dirección, círculo del radio y la estación de subte más cercana. Bajo demanda, con alternativa textual.
+- Cuatro tarjetas de indicador (delitos, ruido, anegamiento, subte), cada una con: número principal, frase de la API tal cual, comparación con la ciudad, advertencias en lenguaje claro y la fuente con su fecha.
+- Aviso global si viene `RADIO_CORTADO_POR_LIMITE`.
+- Pie con atribución y enlace a `/sistema-de-diseno` y a la documentación de la API.
+- Estructura semántica: un solo `<main>`, encabezados en orden, `lang="es-AR"`. Favicon incluido (sin él Lighthouse baja en mejores prácticas).
+
+### `/sistema-de-diseno` Catálogo
+Página pública con los tokens (color, tipografía, espacio, radios, sombras) y cada componente en todos sus estados, en claro y en oscuro. Es la parte que se muestra en el README.
+
+## Estados y errores
+
+| Situación | Qué ve la persona |
+|---|---|
+| Cargando | Esqueleto de las cuatro tarjetas; el foco no se pierde; anuncia "Buscando el informe" (`aria-live`). |
+| `PARAMETRO_INVALIDO` (campo vacío) | Se valida antes de enviar: mensaje junto al campo, sin llamar a la API. |
+| `DIRECCION_NO_ENCONTRADA` | "No encontramos esa dirección" + pista (calle y altura) + ejemplos. Muestra el mensaje de la API si lo hay. |
+| `DIRECCION_FUERA_DE_CABA` | "Esa dirección no está en la Ciudad de Buenos Aires." |
+| `RADIO_INVALIDO` | No debería ocurrir (el selector solo ofrece radios válidos y la URL se normaliza); si pasa, se vuelve a 300 m y se avisa. |
+| `PARAMETRO_INVALIDO` por dirección demasiado larga | El campo tiene `maxlength=200`; un texto de solo espacios se trata como vacío. |
+| `LIMITE_DE_USO_EXCEDIDO` | "Hiciste demasiados pedidos" + cuenta regresiva con el `Retry-After` de la API (60 s si falta o no es un número); el botón se habilita al llegar al plazo. La cuenta usa un instante límite (`Date.now() + segundos`), no un `setInterval` acumulado, porque en pestañas en segundo plano el intervalo se atrasa. |
+| `GEOCODIFICADOR_NO_DISPONIBLE` | "El servicio de direcciones no responde" + botón "Reintentar". |
+| `RUTA_NO_ENCONTRADA` | Casi siempre es la URL de la API mal configurada: error genérico + "Reintentar". |
+| `ERROR_INTERNO`, red caída o CORS bloqueado (`fetch` lanza `TypeError`), JSON inválido, cuerpo HTML de un 502, respuesta que no cumple el contrato | "No pudimos conectar con el servidor" + "Reintentar". Nunca se muestra texto técnico. |
+| API lenta o dormida | Aviso a los 4 s ("El servidor está despertando, puede tardar"); a los 20 s se corta (`AbortSignal.timeout`) y se muestra el error de conexión. El timeout se distingue de la cancelación por el nombre del error (`TimeoutError` contra `AbortError`). |
+
+- Cada error tiene un título, una explicación y una acción; los códigos no se muestran.
+- Cada pedido se cancela (`AbortController`) si la persona hace otra búsqueda o cambia el radio; un `AbortError` no se trata como error.
+- **Cambio de radio mientras carga:** se mantiene visible el informe anterior, atenuado y con `aria-busy`, en lugar de reemplazarlo por el esqueleto (así el foco del selector no se pierde). Cada cambio espera 300 ms antes de pedir (cuenta contra el límite de uso de 20 por minuto aunque la API responda desde caché).
+- **URL:** un `radio` inválido (`abc`, `275`) se normaliza antes de llamar a la API con `replace`, no con `push`, para que "atrás" no vuelva a una URL inválida.
+- La respuesta se valida antes de mostrarla con `validarContraEsquema` de `@radiografia/dominio/contrato` (el mismo esquema que prueba la API) en **modo tolerante**: un campo nuevo que agregue la API no rompe la web; uno que falta o tiene otro tipo sí, y se trata como error.
+
+## Contenido: reglas de redacción
+
+- La web **no escribe afirmaciones propias** sobre los datos: muestra las frases (`texto`) que arma el dominio. Lo que sí escribe son títulos, ayudas y explicaciones de las advertencias.
+- Se mantienen las reglas del dominio: nada de "tendencia", "peligrosa", "segura", "tranquila", "riesgo de inundación" ni "alto" suelto; nunca un color de alarma para una banda.
+- Voseo rioplatense, claro y corto.
+- Explicación de cada advertencia (texto de la web, un test verifica que cubra todo el catálogo):
+
+| Código | Explicación para la persona |
+|---|---|
+| `UBICACION_APROXIMADA` | Muchos hechos comparten el mismo punto en el mapa, así que la ubicación es aproximada y no sirve para hablar de una cuadra puntual. |
+| `DATOS_2025_EN_REVISION` | La fuente oficial avisa que sus datos de 2025 están en revisión por errores. |
+| `SIN_COMPARACION_ANUAL` | No se compara con años anteriores: la caída de 2024 a 2025 en robos y hurtos no tiene una explicación confirmada. |
+| `DATO_2019` | El relevamiento de zonas que se anegan es de 2019. |
+| `RADIO_CORTADO_POR_LIMITE` | Parte del radio queda fuera de la Ciudad, así que el conteo puede ser menor. |
+
+## Sistema de diseño (front)
+
+### Tokens (`src/estilos/tokens.css`, `@theme`)
+- **Color:** neutros cálidos de papel y **un** acento azul petróleo (se descartó el óxido porque se parece al rojo de alarma que no se usa). Paleta verificada con cálculo WCAG:
+
+| Token | Claro | Oscuro |
+|---|---|---|
+| papel | `#FAF7F2` | `#1A1714` |
+| superficie | `#FFFFFF` | `#24201C` |
+| hundido | `#F1ECE3` | `#14110F` |
+| tinta | `#26221E` | `#F1ECE4` |
+| atenuado | `#5F564C` | `#B3A99C` |
+| borde decorativo | `#D8CFC2` | `#3A342D` |
+| borde de interfaz | `#857A6C` | `#8B8073` |
+| acento | `#1D5A6B` | `#7CC3D4` |
+| sobre acento | `#FFFFFF` | `#10252B` |
+| acento suave | `#E3EEF0` | `#1F3A42` |
+| categóricas 1, 2, 3 | `#1D5A6B`, `#8A5A12`, `#6B6258` | `#7CC3D4`, `#E0B060`, `#B3A99C` |
+
+  El **borde decorativo** (separadores) y el **borde de interfaz** (campos, botones) son tokens distintos: el primero da solo 1,44:1 y no puede usarse en un control. Sin rojo/verde de alarma.
+- **Tipografía:** pila de sistema (sin fuentes externas), escala modular, números tabulares para cifras.
+- **Espacio, radios, sombras y movimiento** con valores acotados; respeta `prefers-reduced-motion`.
+- **Modo claro y oscuro:** según `prefers-color-scheme`, con selector manual guardado en `localStorage` (con `try/catch`).
+- Contraste: un test calcula la relación WCAG de cada par de los tokens en claro y oscuro: texto sobre fondo 4,5:1; bordes de interfaz, foco y categóricas 3:1; el borde decorativo queda fuera (solo decora).
+
+### Componentes
+`Boton`, `CampoDireccion`, `SelectorRadio`, `TarjetaIndicador`, `NumeroPrincipal`, `BarraComparacion`, `Advertencia`, `FuenteDelDato`, `EstadoCargando`, `EstadoError`, `Mapa`, `PieDeAtribucion`.
+- Cada uno se documenta en el catálogo con todos sus estados (vacío, cargando, error, valor 0, valor alto, con advertencias).
+- Accesibles: etiquetas reales, foco visible, orden de tabulación lógico, `aria-live` para estados, objetivos táctiles de 44 px.
+
+### Visualización: `BarraComparacion`
+Una barra horizontal de 0 a 100% de la ciudad con tres marcas: la parte de la ciudad con menos que esta zona (`percentilMenor`), la que tiene lo mismo (`percentilIgual`) y la mediana de la ciudad, con la cifra escrita al lado (no solo color). Con conteo 0 no se califica: dice cuánta ciudad también tiene 0.
+
+## Mapa
+
+- Se carga con `import()` dinámico solo en `/informe`; mientras tanto se muestra un recuadro con las coordenadas. Peso medido (gzip): JS 295 kB + worker 151 kB + CSS 10 kB, unos 456 kB.
+- Imports nombrados (`Map`, `Marker`, `setWorkerUrl`…); el círculo y los marcadores en modo oscuro usan el acento claro.
+- Capas propias en GeoJSON (círculo, marcador, estación) sobre el estilo base del proveedor (abajo).
+- La atribución se muestra siempre.
+- Sin interacción obligatoria: el informe se entiende sin el mapa.
+
+## Proveedor de mapa
+
+Investigado el 2026-12-08 (fuentes al final de esta sección).
+
+- **Elegido: OpenFreeMap**, estilos `https://tiles.openfreemap.org/styles/positron` (claro) y `.../styles/dark` (oscuro). Sin clave ni cuenta; el README del proyecto dice "The license of this project is MIT" y "There are no limits on the number of map views or requests". Los estilos responden 200 con `version: 8`; los tiles z14 de Buenos Aires también (vectoriales, ~283 kB comprimidos) con CORS abierto.
+- **Atribución:** el TileJSON de OpenFreeMap ya la trae ("OpenFreeMap © OpenMapTiles Data from OpenStreetMap"): se usa el control por defecto. Agregar `customAttribution` la duplica (se probó). Un e2e verifica que aparezca una sola vez.
+- **Descartados:** OSM `tile.openstreetmap.org` (solo raster, sin modo oscuro, "no SLA", pueden bloquear sin aviso); CARTO (los términos actuales piden clave y pueden poner marca de agua sin ella); MapTiler y Stadia (clave expuesta en el front, términos de uso no comercial).
+- **Riesgo conocido:** OpenFreeMap no tiene SLA y se financia con donaciones. **Plan B:** Protomaps con un extracto de CABA en PMTiles autoalojado. El mapa está aislado detrás del componente `Mapa`, así que cambiar de proveedor toca un solo archivo; si falla, el informe se entiende igual (el mapa es un extra).
+- **Verificado:** con el worker corregido, `positron` y `dark` dibujan en Chromium (círculo, marcador y calles sobre Buenos Aires) sin errores de consola; solo warnings propios de los estilos y de la GPU por software, que el e2e acepta.
+- Fuentes: https://openfreemap.org/quick_start/ · https://github.com/hyperknot/openfreemap/blob/main/README.md · https://openfreemap.org/tos/ · https://operations.osmfoundation.org/policies/tiles/ · https://carto.com/legal/basemap-terms/
+
+## Cambios necesarios en la API
+
+Hechos antes de empezar la web (con tests):
+1. `EstacionCercana` incluye `punto` (lat, lon): dominio, SQL, esquema y ejemplos.
+2. CORS expone `Retry-After` (`exposedHeaders`): sin eso `headers.get('retry-after')` da `null` en el navegador.
+3. `@radiografia/dominio` declara `"sideEffects": false` y un subpath `./contrato` (radios, códigos, esquema, validador con modo tolerante y tipos) que no importa `proj4`.
+
+## Ejemplos
+
+Seis direcciones elegidas con datos reales (se evaluaron 40 candidatas con la carga completa y USIG): Av. Corrientes 1234, Honduras 5000, Av. Triunvirato 4000, Av. Rivadavia 11000, Av. Don Pedro de Mendoza 1500 y Av. Castañares 4000. Cada una muestra un caso distinto (mucho movimiento, muchos reclamos, dentro de un sector de anegamiento, subte a más de 4 km, radio cortado por el límite, pocos hechos). Sus valores esperados están en `docs/ejemplos/direcciones.json` y la respuesta real de cada una en `docs/ejemplos/informe-*.json`; los e2e usan esas respuestas.
+
+## Presupuesto y calidad
+
+| Qué | Meta |
+|---|---|
+| JS inicial de la portada | menos de 110 kB comprimido (el piso medido es 83 kB: React DOM 68,5 + Router; la meta de 90 kB dejaba menos de 7 kB para toda la app) |
+| Mapa | en un chunk aparte, solo en `/informe` (unos 456 kB comprimidos, medidos) |
+| Lighthouse móvil, **portada** | rendimiento 90 o más (medido 98 en una portada mínima); accesibilidad 100; mejores prácticas 100 |
+| Lighthouse móvil, **informe con mapa** | accesibilidad 100 y mejores prácticas 95 o más; rendimiento sin meta de 90 (medido 58 por el mapa; se mide y se informa en el README) |
+| Sin errores en consola, sin advertencias de React | en los e2e |
+| Ancho mínimo | 320 px sin scroll horizontal |
+
+## Plan de tests
+
+1. **Cliente de la API**: pedido, cancelación, validación del contrato, cada código de error mapeado, `Retry-After`.
+2. **Componentes** (Testing Library): `CampoDireccion` (validación, Enter), `SelectorRadio` (solo radios válidos), `TarjetaIndicador` (valor 0, advertencias), `BarraComparacion` (marcas en la posición correcta, texto presente), `EstadoError` (una acción por error).
+3. **Contenido**: las frases prohibidas no aparecen en ninguna pantalla (incluida la explicación de advertencias); el catálogo de advertencias de la web cubre todo `CODIGOS_ADVERTENCIA`.
+4. **Contraste**: todos los pares de tokens en claro y oscuro, con los mínimos de arriba.
+4b. **Bundle**: `proj4` no aparece en `dist`; la atribución del mapa aparece una vez; "Worker failed" no aparece en la consola.
+5. **e2e (Playwright)** con la API simulada con las respuestas reales de `docs/ejemplos`: portada, búsqueda, cada ejemplo, cambio de radio (actualiza la URL, mantiene el informe anterior, no pierde el foco), cada error (incluidos red caída, JSON inválido, timeout y `Retry-After`), recarga con el link, teclado solamente, 320 px, modo oscuro. Sin errores de consola (se aceptan los warnings propios del estilo del mapa y de la GPU por software).
+6. **Capturas** del catálogo y del informe (claro y oscuro) para el README, generadas por el mismo e2e.
+
+## Fuera de alcance
+
+Despliegue (etapa 5). Cuentas, historial, comparar dos direcciones, exportar a PDF. Autocompletado de direcciones mientras se escribe (USIG tiene un límite de uso que no lo permite sin servidor intermedio).
+
+## Decisiones abiertas
+
+1. Nombre definitivo del proyecto (hoy "Radiografía de la cuadra", provisorio).

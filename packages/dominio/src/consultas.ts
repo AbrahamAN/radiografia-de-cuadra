@@ -1,7 +1,8 @@
 import { contarDelitos, type ConteoDelitos } from './delitos';
 import { circuloCompleto } from './geo';
 import { evaluarInundaciones, type ResultadoInundaciones } from './inundaciones';
-import { armarInforme, RADIO_POR_DEFECTO_M, validarRadio, type DatosCiudad, type Informe } from './informe';
+import { RADIO_POR_DEFECTO_M } from './contrato/radios';
+import { armarInforme, validarRadio, type DatosCiudad, type Informe } from './informe';
 import { contarRuido, type ConteoRuido } from './ruido';
 import { estacionesMasCercanas, type EstacionCercana } from './subte';
 import { VENTANA_2025, type Punto, type VentanaTemporal } from './tipos';

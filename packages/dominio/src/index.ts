@@ -8,6 +8,7 @@ export * from './inundaciones';
 export * from './subte';
 export * from './percentil';
 export * from './geocodificador';
+export * from './contrato/radios';
 export * from './informe';
 export * from './consultas';
 export * from './grilla';

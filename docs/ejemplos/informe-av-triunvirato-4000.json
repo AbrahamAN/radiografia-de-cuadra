@@ -1,0 +1,129 @@
+{
+  "direccion": "TRIUNVIRATO AV. 4000, CABA",
+  "centro": {
+    "lat": -34.579646,
+    "lon": -58.477145
+  },
+  "radioMetros": 300,
+  "ventana": {
+    "desde": "2025-01-01",
+    "hasta": "2025-12-31"
+  },
+  "generadoEn": "2026-12-08T17:34:40.184Z",
+  "indicadores": {
+    "delitos": {
+      "conteo": {
+        "total": 96,
+        "porTipo": {
+          "Hurto": 58,
+          "Lesiones": 2,
+          "Robo": 36
+        }
+      },
+      "universo": {
+        "filas": 111332,
+        "descartadas": 1675,
+        "validas": 109657
+      },
+      "comparacion": {
+        "percentilMenor": 36.5,
+        "percentilIgual": 0.6,
+        "medianaCiudad": 122,
+        "puntosGrilla": 2927,
+        "banda": "medio"
+      },
+      "texto": [
+        "Hechos registrados en el Mapa del Delito dentro de 300 m: 96 (ubicación aproximada, datos 2025 preliminares).",
+        "El 36,5% de la ciudad tiene menos hechos que esta zona; el 0,6% tiene lo mismo (mediana de la ciudad: 122, sobre 2.927 puntos)."
+      ],
+      "advertencias": [
+        "UBICACION_APROXIMADA",
+        "DATOS_2025_EN_REVISION",
+        "SIN_COMPARACION_ANUAL"
+      ],
+      "fuente": {
+        "nombre": "Delitos (Mapa del Delito), Ministerio de Justicia y Seguridad",
+        "url": "https://data.buenosaires.gob.ar/dataset/delitos",
+        "licencia": "Creative Commons Attribution (CC-BY)",
+        "fechaDato": "2025-12-31"
+      }
+    },
+    "ruido": {
+      "conteo": {
+        "total": 4,
+        "porCategoria": {
+          "fuentes_fijas_comerciales": 2,
+          "fuentes_fijas_no_comerciales_y_moviles": 2
+        }
+      },
+      "universo": {
+        "filas": 3915,
+        "sinUbicacion": 15
+      },
+      "comparacion": {
+        "percentilMenor": 52.5,
+        "percentilIgual": 6.4,
+        "medianaCiudad": 3,
+        "puntosGrilla": 2927,
+        "banda": "medio"
+      },
+      "texto": [
+        "Reclamos de ruido y vibraciones al sistema de atención ciudadana dentro de 300 m durante 2025: 4. Refleja cuánto se reclama, no cuánto ruido hay.",
+        "El 52,5% de la ciudad tiene menos reclamos que esta zona; el 6,4% tiene lo mismo (mediana de la ciudad: 3, sobre 2.927 puntos)."
+      ],
+      "advertencias": [
+        "SIN_COMPARACION_ANUAL"
+      ],
+      "fuente": {
+        "nombre": "Sistema Único de Atención Ciudadana (SUACI) / BA Colaborativa",
+        "url": "https://data.buenosaires.gob.ar/dataset/sistema-unico-atencion-ciudadana",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2025-12-31"
+      }
+    },
+    "inundaciones": {
+      "resultado": {
+        "dentroDeSector": true,
+        "clasif": "Sector Crítico",
+        "distanciaASectorMetros": 0
+      },
+      "texto": [
+        "La dirección está dentro de una zona identificada como \"Sector Crítico\" en el relevamiento de 2019."
+      ],
+      "advertencias": [
+        "DATO_2019"
+      ],
+      "fuente": {
+        "nombre": "Sitios pasibles de anegamiento por precipitación",
+        "url": "https://data.buenosaires.gob.ar/dataset/sitios-posibles-anegamiento",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2019-07-15"
+      }
+    },
+    "subte": {
+      "estaciones": [
+        {
+          "nombre": "De Los Incas - Pque. Chas",
+          "linea": "B",
+          "distanciaMetros": 320.09324083,
+          "punto": {
+            "lat": -34.58124896974297,
+            "lon": -58.47424086083075
+          }
+        }
+      ],
+      "texto": [
+        "Estación más cercana: De Los Incas - Pque. Chas (línea B), a 320 m en línea recta (según archivo de 2022-11)."
+      ],
+      "advertencias": [],
+      "fuente": {
+        "nombre": "Estaciones de subte (SBASE)",
+        "url": "https://data.buenosaires.gob.ar/dataset/subte-estaciones",
+        "licencia": "CC-BY-2.5-AR",
+        "fechaDato": "2022-11-15"
+      }
+    }
+  },
+  "advertencias": [],
+  "atribucion": "Datos: Gobierno de la Ciudad de Buenos Aires, BA Data. Licencias CC-BY indicadas por fuente."
+}
