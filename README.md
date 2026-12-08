@@ -8,7 +8,9 @@ Poné una dirección de la Ciudad de Buenos Aires y mirá, en un solo informe, l
 
 > **Qué es y qué no es.** Son conteos de datos abiertos del Gobierno de la Ciudad. No son una calificación de seguridad ni de la calidad de una zona, y la web no dice que una cuadra sea "peligrosa" o "tranquila".
 
-Es un proyecto de portfolio de un desarrollador full-stack de Buenos Aires. *(El link para probarlo se agrega al publicarlo: ver "Estado".)*
+**Probalo: https://radiografia-de-cuadra.vercel.app** · [Catálogo del sistema de diseño](https://radiografia-de-cuadra.vercel.app/sistema-de-diseno) · [Documentación de la API](https://radiografia-de-cuadra.vercel.app/docs)
+
+Es un proyecto de portfolio de un desarrollador full-stack de Buenos Aires.
 
 ## Qué lo hace distinto
 
@@ -100,7 +102,16 @@ Además hay un control de aceptación contra los archivos reales de BA Data: la 
 
 ## Estado
 
-Las etapas 1 a 4 (datos, dominio, API y web) están hechas y la publicación está preparada y probada en local (función de Vercel, configuración y CI); falta crear las cuentas y publicar. Ver [`docs/despliegue.md`](docs/despliegue.md) y [`PLAN.md`](PLAN.md).
+Las cinco etapas están hechas y **publicadas** (Vercel + Neon, datos de BA Data cargados con los totales verificados). Ver [`docs/despliegue.md`](docs/despliegue.md) y [`PLAN.md`](PLAN.md).
+
+Medido sobre la web publicada (Lighthouse, móvil, mediana de 3 corridas):
+
+| Pantalla | Rendimiento | Accesibilidad | Buenas prácticas | SEO | Notas |
+|---|---|---|---|---|---|
+| Portada | 100 | 100 | 100 | 100 | 93 KiB, LCP 0,9 s |
+| Informe (con mapa) | 81 | 100 | 100 | 100 | 1,2 MiB; el JavaScript del mapa bloquea el hilo principal unos 750 ms |
+
+Además hay una prueba de humo con navegador real contra la web publicada (`apps/web/e2e-produccion`, 8 pruebas: acceso público, cabeceras, el informe real con sus números verificados, el mapa real, axe sobre la página en vivo, recarga directa, cambio de radio, errores y 320 px).
 
 ## Atribución
 

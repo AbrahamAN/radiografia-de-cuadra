@@ -1,6 +1,6 @@
 # Despliegue (etapa 5)
 
-Estado: **preparado y probado en local; sin publicar.** Todo lo que se puede verificar sin las cuentas externas está verificado. Faltan tres cosas que dependen de vos (ver "Qué hace falta").
+Estado: **publicado** en https://radiografia-de-cuadra.vercel.app (2026-12-08). Vercel + Neon, datos reales cargados. Este documento registra cómo quedó armado, qué se verificó y lo que salió distinto de lo previsto.
 
 ## Cómo queda armado
 
@@ -68,3 +68,30 @@ Vercel (un solo proyecto, un solo dominio)
 ## Sin verificar
 
 El PostgreSQL real de Neon (el CI usa `postgis/postgis`, y local usa PGlite), el comportamiento del empaquetado dentro de Vercel (se probó el archivo, no la plataforma), los arranques en frío medidos, la recarga directa en un host estático real y Lighthouse sobre la web publicada.
+
+## Registro de la publicación (2026-12-08)
+
+**Qué quedó publicado.** Proyecto de Vercel `radiografia-de-cuadra` (dominio `radiografia-de-cuadra.vercel.app`), repositorio https://github.com/AbrahamAN/radiografia-de-cuadra, base Neon `radiografia-db` en São Paulo, creada desde Vercel. Producción es pública; Vercel Authentication quedó solo para los Preview.
+
+**Qué salió distinto de lo previsto:**
+
+1. **Neon no se puede crear desde su consola** en esta cuenta: es una organización *administrada por Vercel* y devuelve `action restricted; reason: "organization is managed by Vercel"`. La base se creó desde Vercel (`vercel integration add neon --name radiografia-db --meta region=gru1`), que además cargó las variables de conexión (`DATABASE_URL` con pooling y `DATABASE_URL_UNPOOLED` directa, que es la que usa la carga).
+2. **El primer build falló** (`Missing script: "build:vercel"`): el proyecto se importó con el *Root Directory* en `apps/web` (por eso se llamaba `web` y detectó "vite"). Se corrigió dejando la raíz del repositorio, sin framework y con Node 24.x (Vercel proponía 26.x; todo se probó con 24).
+3. **El conector de Vercel solo tenía lectura** (403 al intentar cambiar la configuración): esos cambios se hicieron con el CLI, autorizado por vos con el flujo de dispositivo, y la sesión se cerró al terminar.
+4. **La protección de acceso** estaba activa también en producción: cualquiera que abriera el link veía un login de Vercel. Se pasó a "solo Preview".
+5. **El CI falló una vez** en el e2e (sin cambios de código) y pasó en la siguiente corrida; la causa no se pudo ver porque faltaban las anotaciones. Se sospecha de los tests del mapa, que usan la red real. Playwright ahora publica los fallos como anotaciones.
+
+**Qué se verificó sobre la web publicada** (sin sesión de Vercel, como la vería cualquiera):
+
+- `/v1/salud` da `ok`; `/v1/fuentes` muestra las cinco fuentes con su carga; los seis informes de ejemplo dan **exactamente** los valores medidos en local; la caché de la CDN responde `HIT`; los errores no se cachean y no filtran nada.
+- Recarga directa en `/informe`, `/sistema-de-diseno` y `/docs`: 200.
+- Navegador real (Playwright): 8 pruebas de humo, incluida accesibilidad (axe, WCAG A y AA) sobre la página en vivo con el mapa dibujado y 320 px sin scroll horizontal.
+- Lighthouse móvil, mediana de 3 corridas: portada 100/100/100/100; informe 81/100/100/100. El informe pierde puntos de rendimiento por el JavaScript del mapa (TBT 747 ms, LCP 0,94 s, CLS 0,024).
+- La carga contra Neon (un PostGIS real) reprodujo los totales verificados en la transacción, y la prueba de la API contra `postgis/postgis` pasa en el CI.
+
+**Pendiente o por vigilar:**
+
+- **Variables sobrantes.** La integración de Neon cargó variables que este proyecto no usa (`NEON_AUTH_*`, `NEON_DATA_API_URL`, `VITE_NEON_AUTH_URL`, `PGPASSWORD`, `POSTGRES_*`). Conviene borrar las que no se usan para achicar la superficie; `VITE_NEON_AUTH_URL` solo llegaría al navegador si el código la leyera, y no lo hace.
+- **Aviso de `pg` sobre `sslmode`.** Al cargar, `pg` avisa que `sslmode=require` cambiará de significado en la v9. Hoy funciona; se resuelve cuando se actualice `pg`.
+- **Primera consulta de cada dirección** tarda entre 1 y 3 s (arranque de la función, USIG y Neon); las repetidas salen de la CDN.
+- **Sin medir:** tráfico alto, costos fuera del plan gratuito, y la caída de OpenFreeMap o de USIG (hay mensajes para cada caso, pero no se probó una caída real).

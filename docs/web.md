@@ -148,8 +148,8 @@ Seis direcciones elegidas con datos reales (se evaluaron 40 candidatas con la ca
 |---|---|
 | JS inicial de la portada | menos de 110 kB comprimido (el piso medido es 83 kB: React DOM 68,5 + Router; la meta de 90 kB dejaba menos de 7 kB para toda la app) |
 | Mapa | en un chunk aparte, solo en `/informe` (unos 456 kB comprimidos, medidos) |
-| Lighthouse móvil, **portada** | rendimiento 90 o más (medido 98 en una portada mínima del verificador); accesibilidad 100; mejores prácticas 100. **No está automatizado ni medido sobre la pantalla final**: se mide con la web publicada (etapa 5). |
-| Lighthouse móvil, **informe con mapa** | accesibilidad 100 y mejores prácticas 95 o más; rendimiento sin meta de 90 (medido 58 por el mapa; se mide y se informa en el README) |
+| Lighthouse móvil, **portada** | rendimiento 90 o más; accesibilidad 100; mejores prácticas 100. **Medido sobre la web publicada: 100 / 100 / 100 / 100 (SEO)**. No está automatizado en el CI. |
+| Lighthouse móvil, **informe con mapa** | accesibilidad 100 y mejores prácticas 95 o más; rendimiento sin meta de 90. **Medido sobre la web publicada: 81 / 100 / 100 / 100**: el JavaScript del mapa bloquea el hilo principal unos 750 ms (TBT), y el resto de las métricas está bien (LCP 0,94 s, CLS 0,024). |
 | Sin errores en consola, sin advertencias de React | en los e2e |
 | Ancho mínimo | 320 px sin scroll horizontal |
 

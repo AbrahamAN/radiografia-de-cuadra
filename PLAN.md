@@ -59,7 +59,7 @@ Si el verificador encuentra algo, vuelve al investigador. Registro en `docs/fuen
 | 2. Dominio | Hecha: 130 tests y control contra los CSV reales | `docs/dominio.md`, `packages/dominio` |
 | 3. API | Hecha: carga repetible con PostGIS, paridad con la referencia en memoria, revisión independiente | `docs/api.md`, `docs/api-diseno.md`, `apps/api` |
 | 4. Web | Hecha: 213 tests unitarios y 51 e2e, accesibilidad con axe, revisión independiente | `docs/web.md`, `apps/web` |
-| 5. Publicación | Preparada y probada en local: README, CI, función de Vercel, configuración. Falta publicar (Neon, GitHub y Vercel) | `docs/despliegue.md` |
+| 5. Publicación | **Hecha**: https://radiografia-de-cuadra.vercel.app (Vercel + Neon), CI en GitHub, prueba de humo contra producción | `docs/despliegue.md` |
 
 Método: cada etapa se investiga, se redacta y la verifica alguien que no la escribió; si el verificador
 encuentra algo, se vuelve a investigar. Estado de las revisiones independientes:
@@ -68,4 +68,4 @@ encuentra algo, se vuelve a investigar. Estado de las revisiones independientes:
 - Etapas 2 y 3 (dominio y API): spec verificada y revisión independiente del código (el dominio entró en la revisión de la etapa 3).
 - Etapa 4 (web): spec verificada y revisión independiente del código (3 defectos altos y 7 medios corregidos, con test).
 
-Próximo paso: publicar (ver `docs/despliegue.md`, sección "Qué hace falta").
+Próximo paso: no hay uno obligatorio. Pendientes menores en `docs/despliegue.md` (variables sobrantes de la integración de Neon, aviso de `pg`).
