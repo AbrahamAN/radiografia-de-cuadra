@@ -9,5 +9,5 @@
       "@docs/*": ["../../docs/*"]
     }
   },
-  "include": ["src", "test", "e2e", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "test", "e2e", "e2e-produccion", "vite.config.ts", "playwright.config.ts", "playwright.produccion.config.ts"]
 }

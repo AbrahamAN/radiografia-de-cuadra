@@ -10,3 +10,7 @@ datos/
 apps/api/dist/
 .env.local
 .env*.local
+.vercel/
+
+.vercel
+.env*

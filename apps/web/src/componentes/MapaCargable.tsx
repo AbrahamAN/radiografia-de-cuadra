@@ -29,7 +29,8 @@ export function MapaCargable(props: MapaProps) {
     >
       <Suspense
         fallback={
-          <p role="status" className={caja}>
+          // Misma altura que el mapa (h-80): si el recuadro de carga fuera más bajo, la página se correría al aparecer el mapa.
+          <p role="status" className={`${caja} h-80`}>
             Cargando el mapa… La dirección está en {ubicacion}.
           </p>
         }
