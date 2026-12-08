@@ -51,4 +51,16 @@ proyecto.
 Cada hallazgo de fuentes pasa por el ciclo investigador > redactor > verificador > resultado.
 Si el verificador encuentra algo, vuelve al investigador. Registro en `docs/fuentes.md`.
 
-Próximo paso: etapa 1. Si los datos no alcanzan, decirlo antes de programar.
+## Estado (2026-12-08)
+
+| Etapa | Estado | Dónde |
+|---|---|---|
+| 1. Datos | Hecha, verificada en dos rondas | `docs/fuentes.md` |
+| 2. Dominio | Hecha: 130 tests y control contra los CSV reales | `docs/dominio.md`, `packages/dominio` |
+| 3. API | Hecha: carga repetible con PostGIS, paridad con la referencia en memoria, revisión independiente | `docs/api.md`, `docs/api-diseno.md`, `apps/api` |
+| 4. Web | Hecha: 178 tests unitarios y 44 e2e, accesibilidad con axe | `docs/web.md`, `apps/web` |
+| 5. Publicación | Pendiente: CI, deploy, README | |
+
+Cada etapa pasó por investigador, redactor y verificador antes de darse por cerrada.
+
+Próximo paso: etapa 5. Si los datos no alcanzan, decirlo antes de programar.

@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens del sistema de diseño. Son variables CSS: esta es la única fuente de verdad.
+ * Cada par de color se verifica con cálculo WCAG en test/contraste.test.ts.
+ *
+ * - "borde decorativo" separa secciones y no cumple 3:1: nunca se usa en un control.
+ * - "borde de interfaz" va en campos, botones y selectores y cumple 3:1.
+ * - Sin rojo ni verde de alarma: las bandas no se califican con color.
+ */
+:root,
+[data-tema='claro'] {
+  color-scheme: light;
+  --papel: #faf7f2;
+  --superficie: #ffffff;
+  --hundido: #f1ece3;
+  --tinta: #26221e;
+  --atenuado: #5f564c;
+  --borde: #d8cfc2;
+  --borde-ui: #857a6c;
+  --acento: #1d5a6b;
+  --sobre-acento: #ffffff;
+  --acento-suave: #e3eef0;
+  --acento-medio: #99b5bc;
+}
+
+[data-tema='oscuro'] {
+  color-scheme: dark;
+  --papel: #1a1714;
+  --superficie: #24201c;
+  --hundido: #14110f;
+  --tinta: #f1ece4;
+  --atenuado: #b3a99c;
+  --borde: #3a342d;
+  --borde-ui: #8b8073;
+  --acento: #7cc3d4;
+  --sobre-acento: #10252b;
+  --acento-suave: #1f3a42;
+  --acento-medio: #497884;
+}
+
+/* Sin selección manual, se sigue la preferencia del sistema. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema]) {
+    color-scheme: dark;
+    --papel: #1a1714;
+    --superficie: #24201c;
+    --hundido: #14110f;
+    --tinta: #f1ece4;
+    --atenuado: #b3a99c;
+    --borde: #3a342d;
+    --borde-ui: #8b8073;
+    --acento: #7cc3d4;
+    --sobre-acento: #10252b;
+    --acento-suave: #1f3a42;
+    --acento-medio: #497884;
+  }
+}
+
+/* Los paneles del catálogo muestran los dos temas a la vez: cualquier elemento con data-tema pinta su propio fondo. */
+[data-tema='claro'],
+[data-tema='oscuro'] {
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+@theme inline {
+  --color-papel: var(--papel);
+  --color-superficie: var(--superficie);
+  --color-hundido: var(--hundido);
+  --color-tinta: var(--tinta);
+  --color-atenuado: var(--atenuado);
+  --color-borde: var(--borde);
+  --color-borde-ui: var(--borde-ui);
+  --color-acento: var(--acento);
+  --color-sobre-acento: var(--sobre-acento);
+  --color-acento-suave: var(--acento-suave);
+  --color-acento-medio: var(--acento-medio);
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radius-control: 0.5rem;
+  --radius-tarjeta: 0.75rem;
+  --shadow-tarjeta: 0 1px 2px rgb(38 34 30 / 0.06), 0 1px 1px rgb(38 34 30 / 0.04);
+}
+
+@layer base {
+  html {
+    background: var(--papel);
+    color: var(--tinta);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--papel);
+    color: var(--tinta);
+    line-height: 1.55;
+  }
+  :focus-visible {
+    outline: 3px solid var(--acento);
+    outline-offset: 2px;
+  }
+  /* Los enlaces dentro de un texto no pueden distinguirse solo por el color (WCAG 1.4.1): van subrayados.
+     Los que son botones o tarjetas lo desactivan con la clase no-underline. */
+  a {
+    color: var(--acento);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@keyframes pulso {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}

@@ -1,6 +1,6 @@
 # Web (etapa 4)
 
-Estado: **v2**, corregida con los 10 cambios obligatorios de la verificación (stack probado con un proyecto mínimo, mapa renderizado en Chromium, tree-shaking y contraste medidos). Se apoya en `docs/api.md`, `docs/api-diseno.md` y `docs/dominio.md`.
+Estado: **v3, implementada** en `apps/web` (178 tests unitarios y 44 e2e). La v2 aplicó los 10 cambios obligatorios de la verificación; la v3 deja constancia de lo que se probó y de lo que los tests encontraron. Se apoya en `docs/api.md`, `docs/api-diseno.md` y `docs/dominio.md`.
 
 ## Objetivo
 
@@ -171,3 +171,16 @@ Despliegue (etapa 5). Cuentas, historial, comparar dos direcciones, exportar a P
 ## Decisiones abiertas
 
 1. Nombre definitivo del proyecto (hoy "Radiografía de la cuadra", provisorio).
+
+## Registro del ciclo
+
+- **Verificación de la spec (v1 a v2):** un verificador independiente armó un proyecto mínimo y probó el stack. Encontró 10 cambios obligatorios: MapLibre 6 sin export default y con el worker que Vite no emite; `proj4` entrando al bundle (131 contra 83 kB); atribución del mapa duplicada; `Retry-After` ilegible por CORS; `punto` de la estación inexistente; metas de peso irreales; estados de error y flujo del selector de radio sin definir; paleta y contraste.
+- **Paleta:** los tres tonos categóricos propuestos al principio **no pasaron** el validador de la guía de visualización (colores casi grises y con poca diferencia entre vecinos). Como el informe no tiene gráficos multiserie, se eliminaron: la visualización usa un solo tono en tres pasos de claridad.
+- **Defectos que encontraron los tests (ya corregidos):**
+  1. Una respuesta tardía de un pedido cancelado pisaba el informe del pedido nuevo (carrera de pedidos). El hook ignoraba los errores de pedidos cancelados, pero no sus resultados.
+  2. La pantalla de informe llamaba a la API con la dirección vacía antes de redirigir a la portada.
+  3. axe-core marcó, en las cinco pantallas y los dos temas, que los enlaces dentro de un párrafo se distinguían solo por el color (WCAG 1.4.1): el CSS base de Tailwind les quita el subrayado.
+- **Medido:** JS inicial de la portada 86,4 kB comprimidos (meta: menos de 110); el mapa va aparte (unos 300 kB + 151 kB del worker); `proj4` no está en ningún chunk (lo verifica `test/bundle.test.ts`).
+- **Pruebas con el navegador real** (Chromium, build de producción, mapa de OpenFreeMap por la red real): los dos estilos del mapa dibujan sin errores de consola, con una sola atribución y marcadores; 13 chequeos de axe (WCAG 2 A y AA) en cinco pantallas y los dos temas; teclado solamente; 320 px sin scroll horizontal; objetivos táctiles de 44 px.
+- **Sin medir:** Lighthouse sobre las pantallas finales (la medición del verificador fue sobre una portada mínima y una página de prueba con mapa) y la web desplegada (etapa 5).
+- **Capturas** para el README: `CAPTURAS=1 npx playwright test e2e/capturas.spec.ts` las regenera en `docs/capturas/` con las respuestas reales de la API.
