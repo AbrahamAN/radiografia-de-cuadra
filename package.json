@@ -13,7 +13,10 @@
     "dev:web": "npm run dev -w @radiografia/web",
     "datos:descargar": "npm run datos:descargar -w @radiografia/api",
     "build": "npm run build -w @radiografia/web",
-    "e2e": "npm run e2e -w @radiografia/web"
+    "e2e": "npm run e2e -w @radiografia/web",
+    "empaquetar:api": "npm run empaquetar -w @radiografia/api",
+    "build:vercel": "npm run build -w @radiografia/web && npm run empaquetar:api",
+    "datos:cargar": "npm run datos:cargar -w @radiografia/api"
   },
   "engines": {
     "node": ">=20"

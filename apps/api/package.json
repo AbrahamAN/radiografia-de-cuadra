@@ -9,7 +9,8 @@
     "start": "tsx src/main.ts",
     "dev": "tsx src/dev/servidor-local.ts",
     "datos:descargar": "tsx src/carga/cli.ts descargar",
-    "datos:cargar": "tsx src/carga/cli.ts cargar"
+    "datos:cargar": "tsx src/carga/cli.ts cargar",
+    "empaquetar": "node scripts/empaquetar.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
@@ -28,6 +29,7 @@
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
     "@types/supertest": "^6.0.0",
+    "esbuild": "0.28.2",
     "supertest": "^7.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",

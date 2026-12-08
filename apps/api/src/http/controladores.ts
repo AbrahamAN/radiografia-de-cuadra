@@ -37,8 +37,16 @@ export class InformeController {
   @respuestaError(422, 'DIRECCION_FUERA_DE_CABA.')
   @respuestaError(429, 'LIMITE_DE_USO_EXCEDIDO.')
   @respuestaError(503, 'GEOCODIFICADOR_NO_DISPONIBLE.')
-  async informe(@Query('direccion') direccion: unknown, @Query('radio') radio: unknown): Promise<Informe> {
-    return this.informes.generar(leerDireccion(direccion, this.config.maximoDireccion), leerRadio(radio));
+  async informe(
+    @Query('direccion') direccion: unknown,
+    @Query('radio') radio: unknown,
+    @Res({ passthrough: true }) respuesta: Response,
+  ): Promise<Informe> {
+    const informe = await this.informes.generar(leerDireccion(direccion, this.config.maximoDireccion), leerRadio(radio));
+    // Solo las respuestas buenas se pueden guardar en una caché compartida (la CDN): se pone acá, después del éxito, y no
+    // como cabecera fija, que también se mandaría con los errores. Los datos cambian una vez por año.
+    respuesta.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
+    return informe;
   }
 }
 

@@ -100,7 +100,7 @@ Además hay un control de aceptación contra los archivos reales de BA Data: la 
 
 ## Estado
 
-Las etapas 1 a 4 (datos, dominio, API y web) están hechas. Falta la publicación: despliegue y CI en un repositorio remoto. Ver [`PLAN.md`](PLAN.md).
+Las etapas 1 a 4 (datos, dominio, API y web) están hechas y la publicación está preparada y probada en local (función de Vercel, configuración y CI); falta crear las cuentas y publicar. Ver [`docs/despliegue.md`](docs/despliegue.md) y [`PLAN.md`](PLAN.md).
 
 ## Atribución
 
