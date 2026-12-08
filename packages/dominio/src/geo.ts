@@ -1,6 +1,7 @@
 import type { Anillo, Poligono, Punto } from './tipos';
 
-const RADIO_TIERRA_M = 6371008.8;
+/** Radio de la esfera que usa PostGIS con use_spheroid = false: así el dominio y el SQL miden igual. */
+const RADIO_TIERRA_M = 6371008.7714;
 const A_RADIANES = Math.PI / 180;
 
 /** Distancia Haversine en metros, sin redondear. */
@@ -113,7 +114,24 @@ export function limiteDesdePoligonos(poligonos: readonly Poligono[]): Limite {
   };
 }
 
-/** Verdadero si el círculo de ese radio queda completo dentro del límite. */
+/** Verdadero si el círculo de ese radio no cruza el borde: distancia estrictamente mayor que el radio, sin tolerancia. */
 export function circuloCompleto(centro: Punto, radioMetros: number, limite: Limite): boolean {
-  return limite.contiene(centro) && limite.distanciaAlBordeMetros(centro) >= radioMetros;
+  return limite.contiene(centro) && limite.distanciaAlBordeMetros(centro) > radioMetros;
+}
+
+/** Tolerancia con la que se descartan puntos fuera de la Ciudad (diferencias de precisión del borde). */
+export const TOLERANCIA_LIMITE_M = 50;
+
+/** Descarte de puntos: adentro del límite o a `toleranciaMetros` o menos del borde. */
+export function dentroDelLimiteConTolerancia(
+  punto: Punto,
+  limite: Limite,
+  toleranciaMetros: number = TOLERANCIA_LIMITE_M,
+): boolean {
+  return limite.contiene(punto) || limite.distanciaAlBordeMetros(punto) <= toleranciaMetros;
+}
+
+/** Quita los anillos interiores (por ejemplo las astillas entre comunas al unirlas) para que no cuenten como borde. */
+export function sinAnillosInteriores(poligonos: readonly Poligono[]): Poligono[] {
+  return poligonos.map((p) => (p[0] ? [p[0]] : []));
 }

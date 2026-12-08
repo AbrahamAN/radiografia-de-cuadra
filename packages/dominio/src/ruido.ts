@@ -1,5 +1,5 @@
 import { planoALonLat } from './coordenadas';
-import { dentroDelRadio } from './geo';
+import { dentroDelLimiteConTolerancia, dentroDelRadio, limiteRectangular, type Limite } from './geo';
 import {
   CATEGORIAS_RUIDO,
   VENTANA_2025,
@@ -61,7 +61,11 @@ export interface UniversoRuido {
   sinUbicacion: number;
 }
 
-export function prepararRuido(reclamos: Iterable<Reclamo>, ventana: VentanaTemporal = VENTANA_2025): UniversoRuido {
+export function prepararRuido(
+  reclamos: Iterable<Reclamo>,
+  ventana: VentanaTemporal = VENTANA_2025,
+  limite: Limite = limiteRectangular(),
+): UniversoRuido {
   const validos: ReclamoDeRuido[] = [];
   let filas = 0;
   let sinUbicacion = 0;
@@ -74,6 +78,7 @@ export function prepararRuido(reclamos: Iterable<Reclamo>, ventana: VentanaTempo
       sinUbicacion++;
       continue;
     }
+    if (!dentroDelLimiteConTolerancia(r.punto, limite)) continue;
     validos.push({ categoria, fechaIngreso: r.fechaIngreso, punto: r.punto });
   }
   return { validos, filas, sinUbicacion };

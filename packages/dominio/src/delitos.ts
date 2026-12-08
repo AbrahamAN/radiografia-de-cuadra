@@ -1,4 +1,4 @@
-import { dentroDelRadio, limiteRectangular, type Limite } from './geo';
+import { dentroDelLimiteConTolerancia, dentroDelRadio, limiteRectangular, type Limite } from './geo';
 import { TIPOS_DELITO_POR_DEFECTO, type Delito, type Punto, type TipoDelito } from './tipos';
 
 export interface DelitoValido {
@@ -32,7 +32,7 @@ export function prepararDelitos(
       continue;
     }
     const punto = { lat: d.lat, lon: d.lon };
-    if (!limite.contiene(punto)) {
+    if (!dentroDelLimiteConTolerancia(punto, limite)) {
       descartadas++;
       continue;
     }

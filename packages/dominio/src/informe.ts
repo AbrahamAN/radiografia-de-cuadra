@@ -1,6 +1,5 @@
 import { contarDelitos, type ConteoDelitos, type UniversoDelitos } from './delitos';
-import type { CodigoAdvertencia } from './errores';
-import { ErrorDominio } from './errores';
+import { ErrorDominio, type CodigoAdvertencia } from './errores';
 import { circuloCompleto, type Limite } from './geo';
 import { evaluarInundaciones, type ResultadoInundaciones } from './inundaciones';
 import { compararConCiudad, type Comparacion } from './percentil';
@@ -52,6 +51,12 @@ export const FUENTES = {
     licencia: 'CC-BY-2.5-AR',
     fechaDato: '2022-11-15',
   },
+  limite: {
+    nombre: 'Comunas (límite de la Ciudad)',
+    url: 'https://data.buenosaires.gob.ar/dataset/comunas',
+    licencia: 'CC-BY-2.5-AR',
+    fechaDato: '2026-11-25',
+  },
 } as const satisfies Record<string, Fuente>;
 
 export const ATRIBUCION = 'Datos: Gobierno de la Ciudad de Buenos Aires, BA Data. Licencias CC-BY indicadas por fuente.';
@@ -63,6 +68,7 @@ export interface GrillaCiudad {
   ruido: readonly number[];
 }
 
+/** Datos de toda la ciudad en memoria: referencia del comportamiento esperado de cualquier adaptador. */
 export interface DatosCiudad {
   delitos: UniversoDelitos;
   ruido: UniversoRuido;
@@ -77,6 +83,8 @@ export interface EntradaInforme {
   centro: Punto;
   radioMetros?: number;
   ventana?: VentanaTemporal;
+  /** Reloj inyectable para tests. */
+  ahora?: Date;
   datos: DatosCiudad;
 }
 
@@ -117,6 +125,7 @@ export interface Informe {
   centro: Punto;
   radioMetros: number;
   ventana: VentanaTemporal;
+  generadoEn: string;
   indicadores: {
     delitos: IndicadorDelitos;
     ruido: IndicadorRuido;
@@ -125,6 +134,22 @@ export interface Informe {
   };
   advertencias: CodigoAdvertencia[];
   atribucion: string;
+}
+
+/** Todo lo que el informe necesita ya calculado: lo producen los adaptadores. */
+export interface PartesInforme {
+  direccion: string;
+  centro: Punto;
+  radioMetros: number;
+  ventana: VentanaTemporal;
+  generadoEn: Date;
+  delitos: { conteo: ConteoDelitos; universo: { filas: number; descartadas: number; validas: number } };
+  ruido: { conteo: ConteoRuido; universo: { filas: number; sinUbicacion: number } };
+  inundaciones: ResultadoInundaciones;
+  estaciones: EstacionCercana[];
+  circuloCompleto: boolean;
+  /** Conteos por punto de la grilla con el mismo radio; vacíos si no hay grilla para ese radio. */
+  grilla: { delitos: readonly number[]; ruido: readonly number[] };
 }
 
 const formatoPct = (n: number): string => n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -142,62 +167,45 @@ function textoComparacion(conteo: number, c: Comparacion | null, sustantivo: 'he
 
 export function validarRadio(radioMetros: number): void {
   if (!RADIOS_PERMITIDOS_M.includes(radioMetros)) {
-    throw new ErrorDominio(
-      'RADIO_INVALIDO',
-      `El radio tiene que ser uno de: ${RADIOS_PERMITIDOS_M.join(', ')} metros.`,
-    );
+    throw new ErrorDominio('RADIO_INVALIDO', `El radio tiene que ser uno de: ${RADIOS_PERMITIDOS_M.join(', ')} metros.`);
   }
 }
 
-export function generarInforme(entrada: EntradaInforme): Informe {
-  const radio = entrada.radioMetros ?? RADIO_POR_DEFECTO_M;
-  validarRadio(radio);
-  const { centro, datos } = entrada;
-  const ventana = entrada.ventana ?? VENTANA_2025;
-  const mismaGrilla = datos.grilla.radioMetros === radio;
+/** Arma el informe y sus textos a partir de conteos ya calculados. Es pura y no depende del adaptador. */
+export function armarInforme(p: PartesInforme): Informe {
+  const advertenciasGlobales: CodigoAdvertencia[] = p.circuloCompleto ? [] : ['RADIO_CORTADO_POR_LIMITE'];
+  const textoBorde = p.circuloCompleto ? [] : ['Parte del radio queda fuera de la Ciudad; el conteo puede ser menor.'];
+  const radio = p.radioMetros;
 
-  const cortado = !circuloCompleto(centro, radio, datos.limite);
-  const advertenciasGlobales: CodigoAdvertencia[] = cortado ? ['RADIO_CORTADO_POR_LIMITE'] : [];
-  const textoBorde = cortado ? ['Parte del radio queda fuera de la Ciudad; el conteo puede ser menor.'] : [];
-
-  // Delitos
-  const conteoDelitos = contarDelitos(datos.delitos.validos, centro, radio);
-  const comparacionDelitos = mismaGrilla ? compararConCiudad(conteoDelitos.total, datos.grilla.delitos) : null;
+  const comparacionDelitos = compararConCiudad(p.delitos.conteo.total, p.grilla.delitos);
   const delitos: IndicadorDelitos = {
-    conteo: conteoDelitos,
-    universo: {
-      filas: datos.delitos.filas,
-      descartadas: datos.delitos.descartadas,
-      validas: datos.delitos.validos.length,
-    },
+    conteo: p.delitos.conteo,
+    universo: p.delitos.universo,
     comparacion: comparacionDelitos,
     texto: [
-      `Hechos registrados en el Mapa del Delito dentro de ${radio} m: ${formatoNum(conteoDelitos.total)} (ubicación aproximada, datos 2025 preliminares).`,
-      ...textoComparacion(conteoDelitos.total, comparacionDelitos, 'hechos'),
+      `Hechos registrados en el Mapa del Delito dentro de ${radio} m: ${formatoNum(p.delitos.conteo.total)} (ubicación aproximada, datos 2025 preliminares).`,
+      ...textoComparacion(p.delitos.conteo.total, comparacionDelitos, 'hechos'),
       ...textoBorde,
     ],
     advertencias: ['UBICACION_APROXIMADA', 'DATOS_2025_EN_REVISION', 'SIN_COMPARACION_ANUAL'],
     fuente: FUENTES.delitos,
   };
 
-  // Ruido
-  const conteoRuido = contarRuido(datos.ruido.validos, centro, radio);
-  const comparacionRuido = mismaGrilla ? compararConCiudad(conteoRuido.total, datos.grilla.ruido) : null;
+  const comparacionRuido = compararConCiudad(p.ruido.conteo.total, p.grilla.ruido);
   const ruido: IndicadorRuido = {
-    conteo: conteoRuido,
-    universo: { filas: datos.ruido.filas, sinUbicacion: datos.ruido.sinUbicacion },
+    conteo: p.ruido.conteo,
+    universo: p.ruido.universo,
     comparacion: comparacionRuido,
     texto: [
-      `Reclamos de ruido y vibraciones al sistema de atención ciudadana dentro de ${radio} m durante 2025: ${formatoNum(conteoRuido.total)}. Refleja cuánto se reclama, no cuánto ruido hay.`,
-      ...textoComparacion(conteoRuido.total, comparacionRuido, 'reclamos'),
+      `Reclamos de ruido y vibraciones al sistema de atención ciudadana dentro de ${radio} m durante 2025: ${formatoNum(p.ruido.conteo.total)}. Refleja cuánto se reclama, no cuánto ruido hay.`,
+      ...textoComparacion(p.ruido.conteo.total, comparacionRuido, 'reclamos'),
       ...textoBorde,
     ],
     advertencias: ['SIN_COMPARACION_ANUAL'],
     fuente: FUENTES.ruido,
   };
 
-  // Inundaciones
-  const resultado = evaluarInundaciones(centro, datos.sectores);
+  const resultado = p.inundaciones;
   const inundaciones: IndicadorInundaciones = {
     resultado,
     texto: resultado.dentroDeSector
@@ -212,11 +220,9 @@ export function generarInforme(entrada: EntradaInforme): Informe {
     fuente: FUENTES.inundaciones,
   };
 
-  // Subte
-  const cercanas = estacionesMasCercanas(centro, datos.estaciones, 1);
   const subte: IndicadorSubte = {
-    estaciones: cercanas,
-    texto: cercanas.map(
+    estaciones: p.estaciones,
+    texto: p.estaciones.map(
       (e) =>
         `Estación más cercana: ${e.nombre} (línea ${e.linea}), a ${formatoNum(Math.round(e.distanciaMetros))} m en línea recta (según archivo de 2022-11).`,
     ),
@@ -225,14 +231,46 @@ export function generarInforme(entrada: EntradaInforme): Informe {
   };
 
   return {
-    direccion: entrada.direccion,
-    centro,
+    direccion: p.direccion,
+    centro: p.centro,
     radioMetros: radio,
-    ventana,
+    ventana: p.ventana,
+    generadoEn: p.generadoEn.toISOString(),
     indicadores: { delitos, ruido, inundaciones, subte },
     advertencias: advertenciasGlobales,
     atribucion: ATRIBUCION,
   };
+}
+
+/** Versión en memoria y síncrona: calcula todo con las funciones puras del dominio. */
+export function generarInforme(entrada: EntradaInforme): Informe {
+  const radio = entrada.radioMetros ?? RADIO_POR_DEFECTO_M;
+  validarRadio(radio);
+  const { centro, datos } = entrada;
+  const mismaGrilla = datos.grilla.radioMetros === radio;
+  return armarInforme({
+    direccion: entrada.direccion,
+    centro,
+    radioMetros: radio,
+    ventana: entrada.ventana ?? VENTANA_2025,
+    generadoEn: entrada.ahora ?? new Date(),
+    delitos: {
+      conteo: contarDelitos(datos.delitos.validos, centro, radio),
+      universo: {
+        filas: datos.delitos.filas,
+        descartadas: datos.delitos.descartadas,
+        validas: datos.delitos.validos.length,
+      },
+    },
+    ruido: {
+      conteo: contarRuido(datos.ruido.validos, centro, radio),
+      universo: { filas: datos.ruido.filas, sinUbicacion: datos.ruido.sinUbicacion },
+    },
+    inundaciones: evaluarInundaciones(centro, datos.sectores),
+    estaciones: estacionesMasCercanas(centro, datos.estaciones, 1),
+    circuloCompleto: circuloCompleto(centro, radio, datos.limite),
+    grilla: mismaGrilla ? datos.grilla : { delitos: [], ruido: [] },
+  });
 }
 
 /** Todas las frases que el informe le muestra a la persona. */
