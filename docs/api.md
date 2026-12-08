@@ -94,6 +94,7 @@ HTTP (NestJS) ──> InformeService ──> ConsultasCiudad (puerto, en el domi
 | `DIRECCION_NO_ENCONTRADA` | 404 | USIG no encuentra la dirección. |
 | `DIRECCION_FUERA_DE_CABA` | 422 | La dirección no es de CABA. |
 | `LIMITE_DE_USO_EXCEDIDO` | 429 | Más de 20 pedidos por minuto por IP. |
+| `RUTA_NO_ENCONTRADA` | 404 | La ruta no existe. |
 | `ERROR_INTERNO` | 500 | Cualquier error no previsto; el mensaje es genérico. |
 | `GEOCODIFICADOR_NO_DISPONIBLE` | 503 | USIG caído, tiempo agotado o cola llena. |
 
