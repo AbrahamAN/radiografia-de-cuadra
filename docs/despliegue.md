@@ -23,7 +23,7 @@ Vercel (un solo proyecto, un solo dominio)
 | Variable | Dónde | Valor |
 |---|---|---|
 | `DATABASE_URL` | Vercel (y `.env.local` para cargar datos) | Cadena de conexión **con pooling** de Neon (host `…-pooler…`). Es un secreto. |
-| `DATABASE_URL_DIRECTA` | Solo `.env.local` (opcional) | Cadena **directa** de Neon, que usa la carga de datos si existe. |
+| `DATABASE_URL_UNPOOLED` o `DATABASE_URL_DIRECTA` | Solo `.env.local` (opcional) | Cadena **directa** de Neon (la integración de Vercel la llama `DATABASE_URL_UNPOOLED`), que usa la carga de datos si existe. |
 | `TRUST_PROXY` | Vercel | `1`: hay un proxy (el de Vercel) delante. Sin esto, el límite de uso por IP contaría a todos juntos. |
 | `CORS_ORIGINS` | No hace falta | Con mismo origen no se usa; vacío deniega todo. |
 
@@ -31,18 +31,19 @@ Vercel (un solo proyecto, un solo dominio)
 
 ## Qué hace falta (depende de vos)
 
-1. **Neon.** Crear un proyecto en [neon.tech](https://neon.tech) (región `aws-sa-east-1`, São Paulo, la más cercana). PostGIS se activa solo cuando la carga corre `CREATE EXTENSION postgis`. Copiar las dos cadenas de conexión (con y sin pooling) a un archivo `.env.local` en la raíz del repositorio:
-   ```
-   DATABASE_URL=postgres://…-pooler…/neondb?sslmode=require
-   DATABASE_URL_DIRECTA=postgres://…/neondb?sslmode=require
-   ```
-2. **GitHub.** Crear un repositorio vacío (público, para que se vea en el portfolio) y subir `main`. En esta máquina no hay `gh` ni remoto configurado.
+1. **GitHub.** Crear un repositorio vacío (público, para que se vea en el portfolio) y subir `main`. En esta máquina no hay `gh` ni remoto configurado.
    ```
    git remote add origin https://github.com/<usuario>/radiografia-de-cuadra.git
    git push -u origin main
    ```
    Con eso corre el CI (`.github/workflows/ci.yml`), incluida la prueba contra un PostgreSQL con PostGIS real, que no se pudo ejecutar en local.
-3. **Vercel.** Importar ese repositorio como proyecto nuevo (raíz del repositorio; Vercel toma `vercel.json`) y cargar `DATABASE_URL` y `TRUST_PROXY` en *Settings → Environment Variables* (el secreto lo cargás vos en el panel).
+2. **Vercel.** Importar ese repositorio como proyecto nuevo (raíz del repositorio; Vercel toma `vercel.json`) y cargar `TRUST_PROXY=1` en *Settings → Environment Variables*.
+3. **Neon, desde Vercel.** Tu cuenta de Neon es una organización *administrada por Vercel* ("NEON × Vercel"): desde la consola de Neon no se pueden crear proyectos (da `action restricted; reason: "organization is managed by Vercel"`). La base se crea desde el proyecto de Vercel, en la pestaña **Storage → Create Database → Neon** (región São Paulo). Eso la conecta al proyecto y carga las variables de conexión solas. PostGIS se activa cuando la carga corre `CREATE EXTENSION postgis`.
+4. **`.env.local`.** Para cargar los datos desde esta máquina hacen falta las cadenas de conexión en un archivo `.env.local` en la raíz del repositorio (copiadas de *Settings → Environment Variables* del proyecto de Vercel, o de *Connect* en el proyecto de Neon):
+   ```
+   DATABASE_URL=postgres://…-pooler…/neondb?sslmode=require
+   DATABASE_URL_UNPOOLED=postgres://…/neondb?sslmode=require
+   ```
 
 ## Qué hago yo cuando esté eso
 

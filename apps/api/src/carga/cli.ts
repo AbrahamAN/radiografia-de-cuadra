@@ -31,8 +31,9 @@ async function principal(): Promise<void> {
   }
   if (comando === 'cargar') {
     // Para cargar se prefiere la conexión directa (sin pooling): la carga usa una tabla temporal y una transacción larga.
-    const url = process.env['DATABASE_URL_DIRECTA'] ?? process.env['DATABASE_URL'];
-    if (!url) throw new Error('Falta DATABASE_URL (o DATABASE_URL_DIRECTA). Definila en .env.local, en la raíz del repositorio.');
+    // La integración de Neon de Vercel la llama DATABASE_URL_UNPOOLED; a mano se puede usar DATABASE_URL_DIRECTA.
+    const url = process.env['DATABASE_URL_DIRECTA'] ?? process.env['DATABASE_URL_UNPOOLED'] ?? process.env['DATABASE_URL'];
+    if (!url) throw new Error('Falta DATABASE_URL (o DATABASE_URL_UNPOOLED / DATABASE_URL_DIRECTA). Definila en .env.local, en la raíz del repositorio.');
     const db = crearBasePg(url, { sinLimiteDeTiempo: true });
     try {
       const resumen = await cargarDesdeArchivos(db, carpeta, { registrar });
