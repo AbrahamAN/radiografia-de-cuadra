@@ -8,7 +8,8 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: true,
   retries: process.env['CI'] ? 1 : 0,
-  reporter: [['list']],
+  // En el CI, además de la lista, los fallos salen como anotaciones del check (legibles sin iniciar sesión en GitHub).
+  reporter: process.env['CI'] ? [['list'], ['github']] : [['list']],
   use: {
     baseURL: `http://localhost:${PUERTO}`,
     locale: 'es-AR',
