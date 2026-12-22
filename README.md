@@ -1,137 +1,137 @@
 # Radiografía de la cuadra
 
-Abrís la web y ya tenés el mapa de la Ciudad de Buenos Aires. **Tocá un lugar, arrastrá el marcador o buscá una dirección** y mirá, en un solo informe, los **delitos registrados**, los **reclamos por ruido**, las **zonas de anegamiento** y el **subte más cercano**, y en el mapa **qué hay alrededor**: subte, carnicerías, verdulerías, panaderías, farmacias, supermercados y más, como pines con su icono. Cada número trae su fuente, su licencia y sus límites.
+*"An X-ray of your block."* Open the site and the map of the City of Buenos Aires is already there. **Tap a spot, drag the marker or search for an address** and get, in a single report, the **registered crimes**, **noise complaints**, **flood-prone areas** and **nearest subway station**, plus **what's around** on the map: subway, butchers, greengrocers, bakeries, pharmacies, supermarkets and more, as pins with their own icons. Every figure comes with its source, license and limits. The app itself is in Spanish.
 
 <p align="center">
-  <img src="docs/capturas/inicio-claro.png" alt="Pantalla inicial: el mapa de la Ciudad de Buenos Aires con su contorno, el buscador de direcciones y seis ejemplos" width="760">
+  <img src="docs/capturas/inicio-claro.png" alt="Start screen: map of the City of Buenos Aires with its outline, the address search and six examples" width="760">
 </p>
 <p align="center">
-  <img src="docs/capturas/informe-claro.png" alt="Informe de Av. Corrientes 1234: el mapa con el círculo de 300 metros y las tarjetas de indicadores a la izquierda" width="560">
-  <img src="docs/capturas/telefono-claro.png" alt="La misma pantalla en un teléfono: buscador arriba, mapa y el informe debajo" width="180">
+  <img src="docs/capturas/informe-claro.png" alt="Report for Av. Corrientes 1234: the map with the 300 meter circle and the indicator cards on the left" width="560">
+  <img src="docs/capturas/telefono-claro.png" alt="The same screen on a phone: search on top, then the map and the report below" width="180">
 </p>
 
-> **Qué es y qué no es.** Son conteos de datos abiertos del Gobierno de la Ciudad. No son una calificación de seguridad ni de la calidad de una zona, y la web no dice que una cuadra sea "peligrosa" o "tranquila".
+> **What it is and isn't.** These are counts from the city government's open data. They are not a safety or quality rating of an area, and the site never calls a block "dangerous" or "quiet".
 
-**Probalo: https://radiografia-de-cuadra.vercel.app** · [Catálogo del sistema de diseño](https://radiografia-de-cuadra.vercel.app/sistema-de-diseno) · [Documentación de la API](https://radiografia-de-cuadra.vercel.app/docs)
+**Try it: https://radiografia-de-cuadra.vercel.app** · [Design system catalog](https://radiografia-de-cuadra.vercel.app/sistema-de-diseno) · [API documentation](https://radiografia-de-cuadra.vercel.app/docs)
 
-Es un proyecto de portfolio de un desarrollador full-stack de Buenos Aires.
+A portfolio project by a full-stack developer from Buenos Aires.
 
-## Cómo se usa
+## How to use it
 
-- **Tocá el mapa** dentro del contorno de la Ciudad: aparece el informe de ese lugar. Con el botón «Elegir el centro del mapa» (o con el teclado) elegís lo que estás mirando.
-- **Alquileres en la zona:** tres botones (ZonaProp, Argenprop, Mercado Libre) abren la búsqueda de alquileres del barrio. No usamos sus APIs ni mostramos sus avisos: solo mandamos a la persona al portal.
-- **Prendé y apagá categorías** con los chips de arriba (subte, supermercados, carnicerías, verdulerías, panaderías, farmacias, kioscos, bares, cafés, salud, escuelas, bancos, plazas). Tocá un pin para ver qué es, o abrí una categoría en la lista para ver los más cercanos con su distancia.
-- En el teléfono el informe es una **hoja que se asoma desde abajo**: cerrada deja ver el título y tres cifras; con el asa se abre.
-- **Arrastrá el marcador** para mover el lugar; el informe se actualiza al soltarlo.
-- **Buscá una dirección** y el mapa se acerca y encuadra el círculo. O probá uno de los seis ejemplos.
-- **Cambiá el radio** (150 a 500 m): el círculo cambia al instante y el informe se pide una sola vez.
-- Todo queda en la URL (`/?lat=-34.60371&lon=-58.38156&radio=300` o `/?direccion=…`): se comparte, se recarga y funciona el botón atrás.
-- Tocar **fuera de la Ciudad** avisa y no gasta ningún pedido a la API.
+- **Tap the map** inside the city outline to get the report for that spot. The "Elegir el centro del mapa" (pick the map center) button, or the keyboard, selects what you're looking at.
+- **Rentals nearby:** three buttons (ZonaProp, Argenprop, Mercado Libre) open a rental search for the neighborhood. We don't use their APIs or show their listings: we only send you to the portal.
+- **Toggle categories** with the chips at the top (subway, supermarkets, butchers, greengrocers, bakeries, pharmacies, kiosks, bars, cafés, health, schools, banks, squares). Tap a pin to see what it is, or open a category in the list to see the closest ones and their distance.
+- On phones the report is a **bottom sheet**: closed, it shows the title and three figures; the handle opens it.
+- **Drag the marker** to move the spot; the report updates when you drop it.
+- **Search for an address** and the map zooms in to frame the circle. Or try one of the six examples.
+- **Change the radius** (150 to 500 m): the circle changes instantly and the report is requested only once.
+- Everything lives in the URL (`/?lat=-34.60371&lon=-58.38156&radio=300` or `/?direccion=…`): you can share it, reload it, and the back button works.
+- Tapping **outside the city** shows a notice and makes no API request.
 
-> **Sobre los comercios del mapa.** Salen de OpenStreetMap (a través de los mapas de OpenFreeMap), no de BA Data: es un mapa colaborativo, así que puede faltar alguno o estar desactualizado, y la web lo dice donde los muestra. Los números del informe (delitos, ruido, anegamiento, subte) sí vienen de datos oficiales.
+> **About the shops on the map.** They come from OpenStreetMap (through OpenFreeMap's maps), not from the city's data: it is a collaborative map, so some may be missing or outdated, and the site says so where it shows them. The report figures (crimes, noise, flooding, subway) do come from official data.
 
-## Qué lo hace distinto
+## What makes it different
 
-- **Dice lo que no sabe.** Cada indicador trae sus advertencias en lenguaje claro: la ubicación de los delitos es aproximada (el 45% de los hechos comparte punto con otros), los datos de 2025 figuran "en revisión por errores" en la fuente oficial, el relevamiento de anegamiento es de 2019. La caída de robos y hurtos de 2024 a 2025 no tiene una explicación confirmada, así que **no se compara con otros años**.
-- **No inventa frases.** La web muestra las frases que arma el dominio y un test prohíbe palabras como "tendencia", "peligrosa", "segura" o "riesgo de inundación".
-- **Se verifica.** Cada etapa se investigó, se redactó y la revisó alguien que no la escribió; cuando el verificador encontró algo, se volvió atrás. Está registrado en [`docs/`](docs/).
+- **It says what it doesn't know.** Every indicator carries plain-language warnings: crime locations are approximate (45% of incidents share a point with others), the official source flags 2025 data as "under review for errors", and the flooding survey is from 2019. The drop in robberies and thefts from 2024 to 2025 has no confirmed explanation, so **it isn't compared with other years**.
+- **It doesn't make up sentences.** The web app shows the sentences built by the domain layer, and a test bans words such as "trend", "dangerous", "safe" or "flood risk" (in their Spanish forms).
+- **It gets verified.** Each stage was researched, written and then reviewed by someone who didn't write it; when the reviewer found something, it went back. It is recorded in [`docs/`](docs/) (in Spanish).
 
-## Cómo funciona
+## How it works
 
 ```mermaid
 flowchart LR
-    Persona["Navegador<br/>React + MapLibre"] -->|"GET /v1/informe"| API["API NestJS"]
-    API -->|"puerto Geocodificador"| USIG["USIG<br/>normalizador de direcciones"]
-    API -->|"puerto ConsultasCiudad"| PostGIS[("PostgreSQL + PostGIS")]
-    Carga["Carga repetible<br/>CSV · GeoJSON · WKT"] -->|"una transacción,<br/>totales verificados"| PostGIS
-    Dominio["packages/dominio<br/>reglas y textos (TypeScript puro)"] -.-> API
-    Dominio -.->|"solo contrato y tipos"| Persona
+    User["Browser<br/>React + MapLibre"] -->|"GET /v1/informe"| API["NestJS API"]
+    API -->|"Geocoder port"| USIG["USIG<br/>address normalizer"]
+    API -->|"City queries port"| PostGIS[("PostgreSQL + PostGIS")]
+    Load["Repeatable load<br/>CSV · GeoJSON · WKT"] -->|"one transaction,<br/>verified totals"| PostGIS
+    Domain["packages/dominio<br/>rules and copy (pure TypeScript)"] -.-> API
+    Domain -.->|"contract and types only"| User
 ```
 
-| Parte | Qué hace | Detalle |
+| Part | What it does | Details (in Spanish) |
 |---|---|---|
-| [`packages/dominio`](packages/dominio) | Qué se cuenta alrededor de una dirección, cómo se compara con la Ciudad y qué se dice. Sin HTTP, SQL ni red. | [`docs/dominio.md`](docs/dominio.md) |
-| [`apps/api`](apps/api) | NestJS + PostgreSQL con PostGIS. Carga de datos repetible que aborta si una fuente cambió. | [`docs/api.md`](docs/api.md), [`docs/api-diseno.md`](docs/api-diseno.md) |
-| [`apps/web`](apps/web) | React 19, Vite 8, Tailwind 4, MapLibre 6. Sistema de diseño con catálogo público. | [`docs/web.md`](docs/web.md) |
+| [`packages/dominio`](packages/dominio) | What is counted around an address, how it compares with the city and what is said. No HTTP, SQL or network. | [`docs/dominio.md`](docs/dominio.md) |
+| [`apps/api`](apps/api) | NestJS + PostgreSQL with PostGIS. Repeatable data load that aborts if a source changed. | [`docs/api.md`](docs/api.md), [`docs/api-diseno.md`](docs/api-diseno.md) |
+| [`apps/web`](apps/web) | React 19, Vite 8, Tailwind 4, MapLibre 6. Design system with a public catalog. | [`docs/web.md`](docs/web.md) |
 
-## Sistema de diseño
+## Design system
 
-**Front.** Los tokens son variables CSS (una sola fuente de verdad) y cada par de colores se mide con la fórmula de contraste de WCAG en un test. El catálogo en `/sistema-de-diseno` muestra cada componente en todos sus estados y en los dos temas a la vez. Un solo acento azul petróleo; sin rojos ni verdes de alarma.
-
-<p align="center">
-  <img src="docs/capturas/sistema-de-diseno-claro.png" alt="Catálogo del sistema de diseño en tema claro" width="380">
-  <img src="docs/capturas/sistema-de-diseno-oscuro.png" alt="Catálogo del sistema de diseño en tema oscuro" width="380">
-</p>
-
-La comparación con la Ciudad es una barra fina con un solo tono en tres pasos de claridad (menos, lo mismo, más) y las cifras escritas debajo; con conteo 0 no califica y dice cuánta Ciudad también tiene 0. Cada error tiene título, explicación y una acción, y nunca muestra un código.
+**Front end.** Tokens are CSS variables (a single source of truth), and a test measures every color pair with the WCAG contrast formula. The catalog at `/sistema-de-diseno` shows each component in all its states and both themes at once. A single petrol blue accent; no alarm reds or greens.
 
 <p align="center">
-  <img src="docs/capturas/informe-oscuro.png" alt="Informe en tema oscuro" width="380">
-  <img src="docs/capturas/informe-radio-cortado-claro.png" alt="Informe con el radio cortado por el límite de la Ciudad" width="380">
+  <img src="docs/capturas/sistema-de-diseno-claro.png" alt="Design system catalog, light theme" width="380">
+  <img src="docs/capturas/sistema-de-diseno-oscuro.png" alt="Design system catalog, dark theme" width="380">
 </p>
 
-**Back.** El contrato de la API es su propio sistema de diseño: la unidad va en el nombre (`distanciaMetros`), los errores tienen siempre la forma `{ codigo, mensaje }` con un catálogo cerrado, cada indicador trae `fuente`, `advertencias` y `texto`, y los catálogos de la documentación se verifican contra el código. Detalle en [`docs/api-diseno.md`](docs/api-diseno.md).
+The comparison with the city is a thin bar with a single hue in three lightness steps (less, same, more) and the figures written underneath; with a count of 0 it doesn't rank, and says how much of the city also has 0. Every error has a title, an explanation and an action, and never shows a code.
 
-## Datos
+<p align="center">
+  <img src="docs/capturas/informe-oscuro.png" alt="Report in dark theme" width="380">
+  <img src="docs/capturas/informe-radio-cortado-claro.png" alt="Report with the radius cut off by the city limit" width="380">
+</p>
 
-Todos de [BA Data](https://data.buenosaires.gob.ar) (licencias CC-BY), verificados descargando los archivos. El detalle, con lo verificado y lo que no, está en [`docs/fuentes.md`](docs/fuentes.md).
+**Back end.** The API contract is its own design system: the unit is part of the field name (`distanciaMetros`), errors always have the shape `{ codigo, mensaje }` from a closed catalog, each indicator carries `fuente` (source), `advertencias` (warnings) and `texto` (copy), and the catalogs in the documentation are checked against the code. Details in [`docs/api-diseno.md`](docs/api-diseno.md) (in Spanish).
 
-| Fuente | Licencia | Dato más reciente | Límite principal |
+## Data
+
+All from [BA Data](https://data.buenosaires.gob.ar) (CC-BY licenses), verified by downloading the files. What was and wasn't verified is detailed in [`docs/fuentes.md`](docs/fuentes.md) (in Spanish).
+
+| Source | License | Latest data | Main limitation |
 |---|---|---|---|
-| Delitos (Mapa del Delito) | CC-BY | 2025 completo | Ubicación aproximada; 2025 "en revisión"; no se compara con 2024 |
-| Reclamos al 147 (SUACI), solo ruido | CC-BY-2.5-AR | 2025 completo | Mide cuánto se reclama, no cuánto ruido hay |
-| Sitios pasibles de anegamiento | CC-BY-2.5-AR | Relevamiento de 2019 | Sectores chicos y de 2019: no es el riesgo actual |
-| Estaciones de subte | CC-BY-2.5-AR | Archivo de 2022 | Distancia en línea recta |
-| Comunas (límite de la Ciudad) | CC-BY-2.5-AR | 2026 | Se une sin las astillas entre comunas |
-| Barrios | CC-BY-2.5-AR | Se actualiza cada trimestre | Solo para elegir a qué búsqueda de alquileres mandar; contorno simplificado |
-| USIG (direcciones) | Sin términos específicos | Servicio en vivo | Se cachea y se limita; sin respaldo si cae |
+| Crimes (Mapa del Delito) | CC-BY | Full 2025 | Approximate location; 2025 "under review"; not compared with 2024 |
+| 147 complaint line (SUACI), noise only | CC-BY-2.5-AR | Full 2025 | Measures how much people complain, not how much noise there is |
+| Flood-prone sites | CC-BY-2.5-AR | 2019 survey | Small sectors from 2019: not the current risk |
+| Subway stations | CC-BY-2.5-AR | 2022 file | Straight-line distance |
+| Comunas (city limit) | CC-BY-2.5-AR | 2026 | Merged without the slivers between comunas |
+| Neighborhoods | CC-BY-2.5-AR | Updated quarterly | Only used to pick the rental search; simplified outline |
+| USIG (addresses) | No specific terms | Live service | Cached and rate limited; no fallback if it goes down |
 
-## Probarlo en tu máquina
+## Running it locally
 
-Necesitás Node 20 o más. No hace falta Docker ni PostgreSQL: en desarrollo la base PostGIS corre en memoria.
+You need Node 20 or later. No Docker or PostgreSQL required: in development, PostGIS runs in memory.
 
 ```bash
 npm install
-npm run datos:descargar           # baja unos 300 MB de BA Data a ./datos (con reintentos)
-PORT=3456 npm run dev:api         # carga los datos reales (~1 min) y levanta la API
-npm run dev:web                   # en otra terminal: http://localhost:5173
+npm run datos:descargar           # downloads about 300 MB from BA Data into ./datos (with retries)
+PORT=3456 npm run dev:api         # loads the real data (~1 min) and starts the API
+npm run dev:web                   # in another terminal: http://localhost:5173
 ```
 
-En PowerShell: `$env:PORT=3456; npm run dev:api`. La documentación interactiva de la API queda en `http://localhost:3456/docs`.
+In PowerShell: `$env:PORT=3456; npm run dev:api`. The interactive API documentation is at `http://localhost:3456/docs`.
 
 ## Tests
 
 ```bash
-npm test                          # unitarios de las tres partes
+npm test                          # unit tests for all three parts
 npm run typecheck
-npm run e2e                       # Playwright: compila la web y la prueba en Chromium (una vez: npx playwright install chromium)
-DATOS_DIR=datos npm test -w @radiografia/api   # además, la carga contra los archivos reales
+npm run e2e                       # Playwright: builds the web app and tests it in Chromium (once: npx playwright install chromium)
+DATOS_DIR=datos npm test -w @radiografia/api   # also tests the load against the real files
 ```
 
-| Qué | Cantidad | Qué cubre |
+| Suite | Count | What it covers |
 |---|---|---|
-| Dominio | 133 | Reglas, redacción, percentiles, parser de USIG |
-| API | 177 (+13 que necesitan un PostgreSQL real o los archivos de BA Data) | Paridad PostGIS contra la referencia en memoria, carga, USIG, errores, seguridad, contrato contra la documentación |
-| Web | 347 | Cliente de la API, componentes, flujos, mapa, contraste de cada par de tokens, peso del bundle |
-| e2e | 68 | Navegador real y MapLibre real (clics, arrastre del marcador, teclado), la política de seguridad de contenido sin violaciones, accesibilidad con axe en dos temas (también con el mapa dibujado), teléfono y 320 px |
+| Domain | 133 | Rules, copy, percentiles, USIG parser |
+| API | 177 (+13 that need a real PostgreSQL or the BA Data files) | PostGIS parity with the in-memory reference, data load, USIG, errors, security, contract against the docs |
+| Web | 347 | API client, components, flows, map, contrast of every token pair, bundle size |
+| e2e | 68 | Real browser and real MapLibre (clicks, marker dragging, keyboard), content security policy with no violations, axe accessibility in both themes (also with the map drawn), phone and 320 px |
 
-Los tests de la API corren contra PGlite (PostGIS en memoria). La misma batería de paridad, más la carga, el rollback y el pool de `pg`, está escrita también para un **PostgreSQL con PostGIS real** (`apps/api/test/postgres-real.test.ts`), que corre en el CI con `postgis/postgis`; **no se pudo ejecutar localmente** (no hay Docker ni PostgreSQL en la máquina de desarrollo), así que su primera corrida en el CI es la que lo confirma.
+API tests run against PGlite (PostGIS in memory). The same parity suite, plus data load, rollback and the `pg` pool, is also written for a **real PostgreSQL with PostGIS** (`apps/api/test/postgres-real.test.ts`), which runs in CI with `postgis/postgis`; it **could not be run locally** (the development machine has no Docker or PostgreSQL), so CI is what confirms it.
 
-Además hay un control de aceptación contra los archivos reales de BA Data: la carga verifica en una transacción que los totales coincidan con lo documentado (por ejemplo 130.421 delitos con ubicación válida y 3.900 reclamos de ruido) y, si una fuente cambió, se deshace y avisa.
+There is also an acceptance check against the real BA Data files: the load verifies inside a transaction that totals match the documented ones (for example 130,421 crimes with a valid location and 3,900 noise complaints) and, if a source changed, it rolls back and reports it.
 
-## Estado
+## Status
 
-Las cinco etapas están hechas y **publicadas** (Vercel + Neon, datos de BA Data cargados con los totales verificados). Ver [`docs/despliegue.md`](docs/despliegue.md) y [`PLAN.md`](PLAN.md).
+All five stages are done and **deployed** (Vercel + Neon, BA Data loaded with verified totals). See [`docs/despliegue.md`](docs/despliegue.md) and [`PLAN.md`](PLAN.md) (in Spanish).
 
-Medido sobre la web publicada (Lighthouse, móvil, mediana de 3 corridas):
+Measured on the live site (Lighthouse, mobile, median of 3 runs):
 
-| Pantalla | Rendimiento | Accesibilidad | Buenas prácticas | SEO | Notas |
+| Screen | Performance | Accessibility | Best practices | SEO | Notes |
 |---|---|---|---|---|---|
-| Pantalla inicial con el mapa (diseño anterior, sin pines ni paneles flotantes; el nuevo está sin medir), 2026-12-22 | 75 | 100 | 100 | 100 | LCP 3,2 s; el JavaScript del mapa bloquea el hilo principal unos 700 ms |
-| Portada anterior, sin mapa (antes del rediseño) | 100 | 100 | 100 | 100 | 93 KiB, LCP 0,9 s |
+| Start screen with map (previous design, without pins or floating panels; the new one hasn't been measured), 2026-12-22 | 75 | 100 | 100 | 100 | LCP 3.2 s; the map's JavaScript blocks the main thread for about 700 ms |
+| Earlier landing page without map (before the redesign) | 100 | 100 | 100 | 100 | 93 KiB, LCP 0.9 s |
 
-Además hay una prueba de humo con navegador real contra la web publicada (`apps/web/e2e-produccion`, 8 pruebas: acceso público, cabeceras, el informe real con sus números verificados, el mapa real, axe sobre la página en vivo, recarga directa, cambio de radio, errores y 320 px).
+A smoke test with a real browser also runs against the live site (`apps/web/e2e-produccion`, 8 tests: public access, headers, the real report with its verified figures, the real map, axe on the live page, direct reload, radius change, errors and 320 px).
 
-## Atribución
+## Attribution
 
-Datos: Gobierno de la Ciudad de Buenos Aires, [BA Data](https://data.buenosaires.gob.ar). Direcciones: [USIG](https://servicios.usig.buenosaires.gob.ar/normalizar/). Mapa: [OpenFreeMap](https://openfreemap.org) © OpenMapTiles, datos de [OpenStreetMap](https://www.openstreetmap.org/copyright).
+Data: Government of the City of Buenos Aires, [BA Data](https://data.buenosaires.gob.ar). Addresses: [USIG](https://servicios.usig.buenosaires.gob.ar/normalizar/). Map: [OpenFreeMap](https://openfreemap.org) © OpenMapTiles, data from [OpenStreetMap](https://www.openstreetmap.org/copyright).
