@@ -14,7 +14,9 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
       await page.emulateMedia({ colorScheme: tema });
       await simularApi(page);
 
+      // Las esperas se registran ANTES de navegar: con el mapa cargando rápido, la respuesta puede llegar antes de que se la espere.
       const estilo = page.waitForResponse((r) => r.url().includes(`tiles.openfreemap.org/styles/${tema === 'dark' ? 'dark' : 'positron'}`), { timeout: 30_000 });
+      const tiles = page.waitForResponse((r) => /tiles\.openfreemap\.org\/planet\/.+\.pbf/.test(r.url()) && r.ok(), { timeout: 30_000 });
       await page.goto('/?direccion=Av.+Corrientes+1234');
       expect((await estilo).ok()).toBe(true);
 
@@ -24,7 +26,7 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
       await expect(mapa.locator('[aria-label^="Estación"]')).toBeVisible();
 
       // Llegaron tiles vectoriales de Buenos Aires.
-      await page.waitForResponse((r) => /tiles\.openfreemap\.org\/planet\/.+\.pbf/.test(r.url()) && r.ok(), { timeout: 30_000 });
+      await tiles;
 
       // La atribución del estilo aparece una sola vez (agregar customAttribution la duplicaba).
       const atribucion = await mapa.locator('.maplibregl-ctrl-attrib').textContent();
@@ -55,9 +57,10 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
   test('accesibilidad con el mapa real dibujado, sin excluirlo (marcadores con nombre, sin controles anidados)', async ({ page }) => {
     test.setTimeout(90_000);
     await simularApi(page);
+    const tiles = page.waitForResponse((r) => /tiles\.openfreemap\.org\/planet\/.+\.pbf/.test(r.url()) && r.ok(), { timeout: 30_000 });
     await page.goto('/?direccion=Av.+Corrientes+1234');
     await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
-    await page.waitForResponse((r) => /tiles\.openfreemap\.org\/planet\/.+\.pbf/.test(r.url()) && r.ok(), { timeout: 30_000 });
+    await tiles;
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(r.violations.map((v) => ({ regla: v.id, nodos: v.nodes.map((n) => n.target.join(' ')).slice(0, 3) }))).toEqual([]);
   });
