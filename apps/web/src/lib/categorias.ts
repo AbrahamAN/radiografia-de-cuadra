@@ -43,8 +43,10 @@ export const CATEGORIAS: readonly Categoria[] = [
     nombre: 'Subte',
     singular: 'Estación de subte',
     variable: '--cat-subte',
+    // Un tren visto de frente: cuerpo, ventanilla, dos faros y los rieles. Los huecos van en sentido contrario al cuerpo
+    // para que se vean con la regla de relleno por defecto.
     icono:
-      'M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zM11 10H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
+      'M8 3h8a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM7.5 6.5v4a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1h-7a1 1 0 0 0-1 1zM8.75 13.25a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 1 0 0-2.5zM15.25 13.25a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 1 0 0-2.5zM6.9 19.2h2.1l-1.2 2.4H5.4zM15 19.2h2.1l1.5 2.4h-2.4z',
     claves: ['railway/subway'],
     porDefecto: true,
   },

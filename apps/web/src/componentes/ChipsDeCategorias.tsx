@@ -25,8 +25,10 @@ export function ChipsDeCategorias({ activas, onAlternar, cuenta }: ChipsDeCatego
             type="button"
             aria-pressed={prendida}
             onClick={() => onAlternar(c.id)}
-            className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border py-1 pl-1.5 pr-3.5 text-sm font-semibold shadow-flotante transition-colors ${
-              prendida ? 'border-acento bg-acento-suave text-tinta' : 'border-borde bg-superficie text-tinta hover:bg-hundido'
+            className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border py-1 pl-1.5 pr-3.5 text-sm font-semibold shadow-flotante ${
+              // Sin transición de color ni fondo de "hover": un chip recién apagado, con el mouse todavía encima, no pasa por un
+              // gris ni se pinta de beige sobre el mapa; el único cambio al apuntarlo es el borde.
+              prendida ? 'border-acento bg-acento-suave text-tinta' : 'border-borde bg-superficie text-tinta hover:border-acento'
             }`}
           >
             <IconoCategoria categoria={c} />

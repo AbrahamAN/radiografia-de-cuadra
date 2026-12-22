@@ -158,6 +158,12 @@
     color: var(--tinta);
     line-height: 1.55;
   }
+  /* El destello gris que dibujan los navegadores del teléfono al tocar un botón se ve como un fondo raro sobre el mapa. */
+  button,
+  a,
+  label {
+    -webkit-tap-highlight-color: transparent;
+  }
   :focus-visible {
     outline: 3px solid var(--acento);
     outline-offset: 2px;
