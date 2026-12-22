@@ -1,6 +1,6 @@
 # Web (etapa 4)
 
-Estado: **v4, implementada y revisada** en `apps/web` (213 tests unitarios y 51 e2e). La v2 aplicó los 10 cambios obligatorios de la verificación; la v3 deja constancia de lo que se probó y de lo que los tests encontraron. Se apoya en `docs/api.md`, `docs/api-diseno.md` y `docs/dominio.md`.
+Estado: **v5, implementada y revisada** en `apps/web` (248 tests unitarios y 64 e2e). La v5 es el rediseño con el mapa como pantalla principal (ver "Rediseño: el mapa primero"). La v2 aplicó los 10 cambios obligatorios de la verificación; la v3 deja constancia de lo que se probó y de lo que los tests encontraron. Se apoya en `docs/api.md`, `docs/api-diseno.md` y `docs/dominio.md`.
 
 ## Objetivo
 
@@ -24,13 +24,10 @@ Que cualquiera ponga una dirección de CABA y vea, en una pantalla, el informe d
 
 ## Pantallas
 
-### `/` Portada
-- Título, una frase que dice qué es y qué **no** es ("conteos de datos abiertos, no una calificación de seguridad").
-- Buscador: un campo de dirección y el botón "Ver informe". Enter también envía.
-- Direcciones de ejemplo (botones) para probar sin escribir. Cada una se verificó contra la API real (ver "Ejemplos").
-- Pie con las fuentes y la atribución CC-BY.
+### `/` Pantalla única: el mapa de la Ciudad y el informe
+Desde la v5 la portada y el informe son la misma pantalla (ver "Rediseño: el mapa primero"). Lo que sigue describe el informe; la portada de la v4 era el buscador y los ejemplos, que ahora viven en el panel de la izquierda cuando no hay un lugar elegido.
 
-### `/informe?direccion=…&radio=300` Informe
+`/informe?…` redirige a `/?…` con los mismos parámetros, así que los enlaces viejos siguen andando.
 - La URL es el estado: se puede compartir, recargar y usar el botón atrás.
 - Encabezado con la dirección. La API devuelve la normalizada por USIG en mayúsculas y con sufijo (`CORRIENTES AV. 1234, CABA`): la web la muestra en formato de título ("Corrientes Av. 1234") sin el ", CABA" y conserva el texto original en el `title`. Lo prueba un test con el ejemplo real.
 - Radio activo y selector de radio (150 a 500, de a 50).
@@ -114,11 +111,11 @@ Una barra horizontal de 0 a 100% de la ciudad con tres marcas: la parte de la ci
 
 ## Mapa
 
-- Se carga con `import()` dinámico solo en `/informe`; mientras tanto se muestra un recuadro con las coordenadas. Peso medido (gzip): JS 295 kB + worker 151 kB + CSS 10 kB, unos 456 kB.
+- Se carga con `import()` dinámico (desde la v5 es el mapa principal, pero sigue en su propio chunk: el buscador y el texto aparecen sin esperarlo); mientras tanto se muestra un recuadro que ocupa el mismo lugar. Peso medido (gzip): JS 295 kB + worker 151 kB + CSS 10 kB, unos 456 kB.
 - Imports nombrados (`Map`, `Marker`, `setWorkerUrl`…); el círculo y los marcadores en modo oscuro usan el acento claro.
 - Capas propias en GeoJSON (círculo, marcador, estación) sobre el estilo base del proveedor (abajo).
 - La atribución se muestra siempre.
-- Sin interacción obligatoria: el informe se entiende sin el mapa.
+- Desde la v5 es interactivo (clic, arrastre del marcador, botón para elegir el centro), pero sigue siendo opcional: si no carga, se puede buscar una dirección y el informe se entiende igual.
 
 ## Proveedor de mapa
 
@@ -191,5 +188,42 @@ Un revisor que no escribió el código encontró 3 defectos de gravedad alta, 7 
 - **Altos.** (1) La web ignoraba `VITE_API_URL` para pedir el informe (solo andaba con el proxy de desarrollo): ahora sale de `src/config.ts`. (2) Si fallaba la descarga del chunk del mapa o de una pantalla, la página quedaba en blanco: hay un límite de errores alrededor del mapa y de las rutas, con alternativa y botón para reintentar. (3) Un JSON con la clave `__proto__` en `porTipo` o `porCategoria` tiraba abajo toda la app: los rótulos se buscan con `Object.hasOwn` y el validador compartido del dominio también (lo usa el servidor).
 - **Medios.** El mapa no se recrea al cambiar el radio (antes se destruía el contexto WebGL y se volvía a pedir el estilo) y un tile caído ya no lo reemplaza por texto para siempre; los marcadores tienen rol y el mapa es una región con nombre (axe marcaba `aria-prohibited-attr` y `nested-interactive`, que el e2e escondía excluyendo el mapa: ahora no se excluye nada); título de la pestaña, foco al contenido al navegar y región en vivo que anuncia "Informe listo"; la cuenta regresiva ya no está dentro de `role="alert"`; el test de `replace` ahora recorre el historial real.
 - **Bajos.** El informe de la dirección anterior ya no se ve ni un instante al cambiar de dirección (se guarda junto con su dirección); una dirección de más de 200 caracteres en la URL se avisa en lugar de recortarse; `fuente.url` solo se enlaza si es http(s); los años de los textos salen de los datos; el proxy de desarrollo cubre `/docs`.
-- **Decisiones que quedan para la publicación (etapa 5):** reescritura de rutas para recargar en `/informe` en un host estático, política de CSP (el script del tema es inline y MapLibre necesita `blob:`), y si se publican los mapas de código (`build.sourcemap: true`).
+- **Decisiones que quedaban para la publicación (etapa 5):** reescritura de rutas (hecha, `vercel.json`), política de CSP (hecha en la v5: el script del tema pasó a un archivo y MapLibre usa `worker-src blob:`) y si se publican los mapas de código (`build.sourcemap: true`, siguen publicados).
 - **Sin verificar:** lectores de pantalla reales (releída de la cuenta regresiva, efecto de `aria-busy`), la web contra la API real con CORS, StrictMode en desarrollo (duplica el pedido y cuenta contra el límite de 20 por minuto, solo en dev), Lighthouse y un CSP efectivo.
+
+## Rediseño: el mapa primero (v5, 2026-12-22)
+
+**Qué cambió.** La web abría en una portada con un buscador y había que escribir una dirección para ver el mapa. Ahora abre directamente en el **mapa de la Ciudad**, con su contorno, y se explora: se toca un lugar, se arrastra el marcador o se busca una dirección. Es una sola pantalla (`/`), no dos.
+
+**Diseño.**
+
+| Pantalla | Disposición |
+|---|---|
+| Ancha (≥ 1024 px) | Panel a la izquierda (buscador, y debajo el informe, que scrollea solo) y el mapa ocupando el resto, a la altura de la ventana. |
+| Teléfono | Buscador, mapa (60% del alto de la pantalla) e informe debajo. Con un lugar elegido aparece el enlace «Ir al informe ↓» junto al buscador. |
+
+**Cómo se elige un lugar.** Hay cuatro formas y las cuatro terminan en la URL:
+
+| Gesto | URL | Cámara |
+|---|---|---|
+| Buscar una dirección | `/?direccion=…&radio=300` | Encuadra el círculo y la estación, con animación. |
+| Tocar el mapa | `/?lat=-34.60371&lon=-58.38156&radio=300` | No se mueve, salvo que el mapa esté muy alejado (acerca a un zoom de barrio) o el punto quede fuera de la vista. |
+| Arrastrar el marcador y soltarlo | ídem | Ídem. |
+| Botón «Elegir el centro del mapa» | ídem | No se mueve. Es la alternativa con teclado y la más cómoda con el dedo (se mueve el mapa y se elige el centro, marcado con una mira). |
+
+**Decisiones.**
+
+1. **Los puntos se redondean a 5 decimales (~1 m)** antes de ir a la URL y a la API. Así la URL es corta y dos clics casi iguales comparten el informe en la caché (la de la API y la de la CDN).
+2. **Tocar fuera de la Ciudad no llama a la API.** El contorno (un GeoJSON de 5 kB, `src/contorno/caba.json`, generado con el mismo límite que usa la carga y simplificado a ~40 m, solo para dibujar y para este chequeo) dice si el punto está adentro; así no se gasta uno de los 20 pedidos por minuto. La API igual lo comprueba con el límite real, por si alguien la llama directamente. Se prueba con puntos reales: el Obelisco, Plaza Italia, La Boca y Liniers adentro; Vicente López, Avellaneda, el río y el (0, 0) afuera.
+3. **El mapa se crea una sola vez.** Elegir otro lugar o cambiar el radio solo mueve el marcador, el círculo y la cámara; solo el cambio de tema lo recrea (y conserva lo que se estaba mirando). El círculo sigue al selector de radio al instante, sin esperar la respuesta.
+4. **El mapa está limitado a la zona de la Ciudad** (`maxBounds` y zoom mínimo) y ya no usa gestos cooperativos: es la pantalla principal, no un recuadro dentro de una página que scrollea.
+5. **El campo de dirección no se recrea al buscar:** sigue a la URL (atrás, un ejemplo, un enlace) pero conserva el foco. Al ser la misma pantalla, buscar ya no mueve el foco al contenido; el resultado se anuncia en la región en vivo.
+6. **Sin dirección, un punto del mapa se llama «Lugar elegido en el mapa»** y muestra sus coordenadas. No se inventa una dirección: no se probó ningún servicio de geocodificación inversa.
+
+**Política de seguridad de contenido (CSP).** Está en `vercel.json` y se manda con todo menos `/docs`, `/v1` y `/api` (la documentación interactiva de la API necesita estilos y scripts inline): `default-src 'self'`, scripts y estilos solo del propio sitio (sin `unsafe-inline` ni `unsafe-eval`), conexiones e imágenes solo al propio sitio y a `tiles.openfreemap.org`, `worker-src blob:` (MapLibre), sin frames ni `object`. Para poder quitar el `unsafe-inline`, el script que aplica el tema guardado pasó de estar dentro de `index.html` a `public/tema-inicial.js`. El servidor de vista previa que usan los e2e manda la misma política (la lee de `vercel.json`): una violación falla en el CI, y se comprobó con una mutación (sacar los tiles de `connect-src` hace fallar el e2e del mapa real).
+
+**Pruebas nuevas.**
+
+- Unitarias: el mapa contra un doble de MapLibre (clic, arrastre, botón, cámara según el origen, el marcador y la estación se mueven sin recrear nada, el tema recrea conservando la vista), el contorno de la Ciudad con puntos reales, el parser de `lat` y `lon` de la URL (`1e1`, vacíos y `NaN` se rechazan), y las pantallas con un doble del mapa que expone sus props.
+- e2e (`e2e/explorar.spec.ts`, 11 pruebas): MapLibre **real** con un estilo local mínimo (no depende de ningún servicio externo, y por eso no es frágil en el CI): clic dentro y fuera de la Ciudad, arrastre del marcador, el botón con el teclado, enlaces con un lugar y atrás, enlaces viejos, teléfono y pantalla ancha. Se corrieron cinco veces seguidas sin fallar.
+- Dos defectos que encontraron los e2e y no los unitarios: MapLibre le pone `position: relative` a su contenedor y pisaba el `absolute` de Tailwind (el mapa quedaba con 300 px de alto), y el botón del mapa quedaba tapado por la atribución en un teléfono.

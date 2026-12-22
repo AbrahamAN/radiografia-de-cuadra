@@ -105,6 +105,87 @@ describe('GET /v1/informe', () => {
   });
 });
 
+describe('GET /v1/informe por punto (lat y lon)', () => {
+  const geocodificador = geocodificadorFalso();
+  let ctx: Awaited<ReturnType<typeof crearAppDePrueba>>;
+  beforeAll(async () => {
+    ctx = await crearAppDePrueba({ geocodificador });
+  });
+  afterAll(async () => ctx.cerrar());
+  const pedir = (query: Record<string, string | number>) => request(ctx.app.getHttpServer()).get('/v1/informe').query(query);
+
+  it('devuelve el informe del punto, sin llamar al geocodificador, y con la forma del contrato', async () => {
+    const r = await pedir({ lat: '-34.6005', lon: '-58.4' });
+    expect(r.status).toBe(200);
+    expect(validarContraEsquema(r.body, ESQUEMA_INFORME)).toEqual([]);
+    expect(r.body.centro).toEqual({ lat: -34.6005, lon: -58.4 });
+    expect(r.body.direccion).toBe('Punto elegido en el mapa (-34.60050, -58.40000)');
+    expect(r.body.indicadores.delitos.conteo.total).toBeGreaterThan(0);
+    expect(r.headers['cache-control']).toContain('s-maxage');
+    expect(geocodificador.llamadas).toHaveLength(0);
+  });
+
+  it('da los mismos números que la dirección que resuelve a ese mismo punto', async () => {
+    const porPunto = await pedir({ lat: '-34.6', lon: '-58.4' });
+    const porDireccion = await pedir({ direccion: 'Santa Fe 1234' });
+    expect(porPunto.body.indicadores).toEqual(porDireccion.body.indicadores);
+  });
+
+  it('redondea a 5 decimales: dos clics casi iguales son el mismo informe', async () => {
+    const r = await pedir({ lat: '-34.600051234', lon: '-58.400049999' });
+    expect(r.status).toBe(200);
+    expect(r.body.centro).toEqual({ lat: -34.60005, lon: -58.40005 });
+  });
+
+  it('respeta el radio', async () => {
+    const r = await pedir({ lat: '-34.6', lon: '-58.4', radio: 150 });
+    expect(r.status).toBe(200);
+    expect(r.body.radioMetros).toBe(150);
+  });
+
+  it.each([
+    ['solo lat', { lat: '-34.6' }],
+    ['solo lon', { lon: '-58.4' }],
+    ['lat que no es número', { lat: 'abc', lon: '-58.4' }],
+    ['notación científica', { lat: '-3.46e1', lon: '-58.4' }],
+    ['vacíos', { lat: '', lon: '' }],
+    ['dirección y punto a la vez', { direccion: 'Santa Fe 1234', lat: '-34.6', lon: '-58.4' }],
+  ])('%s: 400 PARAMETRO_INVALIDO', async (_n, query) => {
+    const r = await pedir(query);
+    expect(r.status).toBe(400);
+    expect(r.body.codigo).toBe('PARAMETRO_INVALIDO');
+    expect(validarContraEsquema(r.body, ESQUEMA_ERROR)).toEqual([]);
+  });
+
+  it('parámetros repetidos se rechazan', async () => {
+    const r = await request(ctx.app.getHttpServer()).get('/v1/informe?lat=-34.6&lat=-34.7&lon=-58.4');
+    expect(r.status).toBe(400);
+    expect(r.body.codigo).toBe('PARAMETRO_INVALIDO');
+  });
+
+  it('lat y lon al revés o lejos de la Ciudad: 422 sin consultar la base', async () => {
+    for (const q of [{ lat: '-58.4', lon: '-34.6' }, { lat: '0', lon: '0' }, { lat: '40.4', lon: '-3.7' }]) {
+      const r = await pedir(q);
+      expect(r.status).toBe(422);
+      expect(r.body.codigo).toBe('DIRECCION_FUERA_DE_CABA');
+    }
+  });
+
+  it('un punto cerca de la Ciudad pero fuera de su límite real: 422, y el error no se guarda en la caché compartida', async () => {
+    // Dentro del margen del rectángulo, pero al oeste del cuadrado de prueba (-58.42).
+    const r = await pedir({ lat: '-34.6', lon: '-58.43' });
+    expect(r.status).toBe(422);
+    expect(r.body.codigo).toBe('DIRECCION_FUERA_DE_CABA');
+    expect(r.headers['cache-control']).toBeUndefined();
+  });
+
+  it('la misma consulta dos veces sale de la caché', async () => {
+    const a = await pedir({ lat: '-34.61', lon: '-58.39' });
+    const b = await pedir({ lat: '-34.61', lon: '-58.39' });
+    expect(b.body).toEqual(a.body);
+  });
+});
+
 describe('errores del geocodificador', () => {
   it.each([
     [new ErrorDominio('DIRECCION_NO_ENCONTRADA', 'La calle X no existe a la altura 99999'), 404, 'DIRECCION_NO_ENCONTRADA'],

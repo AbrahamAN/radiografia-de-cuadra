@@ -81,6 +81,7 @@ HTTP (NestJS) ──> InformeService ──> ConsultasCiudad (puerto, en el domi
 | Método y ruta | Qué hace |
 |---|---|
 | `GET /v1/informe?direccion=…&radio=300` | Resuelve la dirección y devuelve el informe. `radio` opcional, múltiplo de 50 entre 150 y 500. |
+| `GET /v1/informe?lat=-34.60371&lon=-58.38156&radio=300` | El informe de un punto elegido en el mapa, sin geocodificar. Se manda `direccion` **o** `lat` y `lon`, nunca las dos. |
 | `GET /v1/fuentes` | Fuentes con licencia, fecha del dato y totales de la última carga (`filas`, `descartadas`, `cargadoEn`). Sin rutas locales ni mensajes internos. |
 | `GET /v1/salud` | `{ estado: "ok" \| "caido" }` y estado de la base, sin texto de excepciones. |
 | `GET /docs` | OpenAPI (Swagger UI). |

@@ -92,6 +92,13 @@ El PostgreSQL real de Neon (el CI usa `postgis/postgis`, y local usa PGlite), el
 **Pendiente o por vigilar:**
 
 - **Variables sobrantes.** La integración de Neon cargó variables que este proyecto no usa (`NEON_AUTH_*`, `NEON_DATA_API_URL`, `VITE_NEON_AUTH_URL`, `PGPASSWORD`, `POSTGRES_*`). Conviene borrar las que no se usan para achicar la superficie; `VITE_NEON_AUTH_URL` solo llegaría al navegador si el código la leyera, y no lo hace.
-- **Aviso de `pg` sobre `sslmode`.** Al cargar, `pg` avisa que `sslmode=require` cambiará de significado en la v9. Hoy funciona; se resuelve cuando se actualice `pg`.
+- ~~**Aviso de `pg` sobre `sslmode`.**~~ Resuelto el 2026-12-22: `conSslEstricto` (en `apps/api/src/persistencia/pg.ts`) reemplaza `sslmode=require`, `prefer` y `verify-ca` por `verify-full`, que es lo que `pg` 8 hace hoy con esos valores, así que no cambia nada y deja de depender del cambio de la v9. Probado contra Neon: conecta y no avisa.
 - **Primera consulta de cada dirección** tarda entre 1 y 3 s (arranque de la función, USIG y Neon); las repetidas salen de la CDN.
 - **Sin medir:** tráfico alto, costos fuera del plan gratuito, y la caída de OpenFreeMap o de USIG (hay mensajes para cada caso, pero no se probó una caída real).
+
+## Registro del rediseño (2026-12-22)
+
+- **Qué se publicó.** La web abre en el mapa de la Ciudad (ver `docs/web.md`, "Rediseño: el mapa primero"), la API acepta `lat` y `lon` (ver `docs/api-diseno.md`), y se sumó una política de seguridad de contenido.
+- **CSP.** Va en `vercel.json` y excluye `/docs`, `/v1` y `/api`. Los e2e corren con la misma política.
+- **`sslmode`.** Ver arriba.
+- **Sin medir todavía:** Lighthouse sobre la pantalla nueva. El mapa ahora está en la pantalla principal, así que es probable que el rendimiento móvil de la primera pantalla baje respecto de la portada anterior (100) y se parezca al del informe (81): el JavaScript del mapa sigue en su chunk, pero se descarga siempre.

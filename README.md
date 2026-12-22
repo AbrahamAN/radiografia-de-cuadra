@@ -1,9 +1,13 @@
 # Radiografía de la cuadra
 
-Poné una dirección de la Ciudad de Buenos Aires y mirá, en un solo informe, los **delitos registrados**, los **reclamos por ruido**, las **zonas de anegamiento** y el **subte más cercano**. Cada número trae su fuente, su licencia y sus límites.
+Abrís la web y ya tenés el mapa de la Ciudad de Buenos Aires. **Tocá un lugar, arrastrá el marcador o buscá una dirección** y mirá, en un solo informe, los **delitos registrados**, los **reclamos por ruido**, las **zonas de anegamiento** y el **subte más cercano**. Cada número trae su fuente, su licencia y sus límites.
 
 <p align="center">
-  <img src="docs/capturas/informe-claro.png" alt="Informe de Av. Corrientes 1234: mapa con el radio de 300 metros y cuatro tarjetas de indicadores" width="760">
+  <img src="docs/capturas/inicio-claro.png" alt="Pantalla inicial: el mapa de la Ciudad de Buenos Aires con su contorno, el buscador de direcciones y seis ejemplos" width="760">
+</p>
+<p align="center">
+  <img src="docs/capturas/informe-claro.png" alt="Informe de Av. Corrientes 1234: el mapa con el círculo de 300 metros y las tarjetas de indicadores a la izquierda" width="560">
+  <img src="docs/capturas/telefono-claro.png" alt="La misma pantalla en un teléfono: buscador arriba, mapa y el informe debajo" width="180">
 </p>
 
 > **Qué es y qué no es.** Son conteos de datos abiertos del Gobierno de la Ciudad. No son una calificación de seguridad ni de la calidad de una zona, y la web no dice que una cuadra sea "peligrosa" o "tranquila".
@@ -11,6 +15,15 @@ Poné una dirección de la Ciudad de Buenos Aires y mirá, en un solo informe, l
 **Probalo: https://radiografia-de-cuadra.vercel.app** · [Catálogo del sistema de diseño](https://radiografia-de-cuadra.vercel.app/sistema-de-diseno) · [Documentación de la API](https://radiografia-de-cuadra.vercel.app/docs)
 
 Es un proyecto de portfolio de un desarrollador full-stack de Buenos Aires.
+
+## Cómo se usa
+
+- **Tocá el mapa** dentro del contorno de la Ciudad: aparece el informe de ese lugar. Con el botón «Elegir el centro del mapa» (o con el teclado) elegís lo que estás mirando.
+- **Arrastrá el marcador** para mover el lugar; el informe se actualiza al soltarlo.
+- **Buscá una dirección** y el mapa se acerca y encuadra el círculo. O probá uno de los seis ejemplos.
+- **Cambiá el radio** (150 a 500 m): el círculo cambia al instante y el informe se pide una sola vez.
+- Todo queda en la URL (`/?lat=-34.60371&lon=-58.38156&radio=300` o `/?direccion=…`): se comparte, se recarga y funciona el botón atrás.
+- Tocar **fuera de la Ciudad** avisa y no gasta ningún pedido a la API.
 
 ## Qué lo hace distinto
 
@@ -91,10 +104,10 @@ DATOS_DIR=datos npm test -w @radiografia/api   # además, la carga contra los ar
 
 | Qué | Cantidad | Qué cubre |
 |---|---|---|
-| Dominio | 130 | Reglas, redacción, percentiles, parser de USIG |
-| API | 145 | Paridad PostGIS contra la referencia en memoria, carga, USIG, errores, seguridad, contrato contra la documentación |
-| Web | 213 | Cliente de la API, componentes, flujos, mapa, contraste de cada par de tokens, peso del bundle |
-| e2e | 51 | Navegador real, mapa real, accesibilidad con axe en dos temas (también con el mapa dibujado), teclado, 320 px |
+| Dominio | 133 | Reglas, redacción, percentiles, parser de USIG |
+| API | 177 (+13 que necesitan un PostgreSQL real o los archivos de BA Data) | Paridad PostGIS contra la referencia en memoria, carga, USIG, errores, seguridad, contrato contra la documentación |
+| Web | 248 | Cliente de la API, componentes, flujos, mapa, contraste de cada par de tokens, peso del bundle |
+| e2e | 64 | Navegador real y MapLibre real (clics, arrastre del marcador, teclado), la política de seguridad de contenido sin violaciones, accesibilidad con axe en dos temas (también con el mapa dibujado), teléfono y 320 px |
 
 Los tests de la API corren contra PGlite (PostGIS en memoria). La misma batería de paridad, más la carga, el rollback y el pool de `pg`, está escrita también para un **PostgreSQL con PostGIS real** (`apps/api/test/postgres-real.test.ts`), que corre en el CI con `postgis/postgis`; **no se pudo ejecutar localmente** (no hay Docker ni PostgreSQL en la máquina de desarrollo), así que su primera corrida en el CI es la que lo confirma.
 

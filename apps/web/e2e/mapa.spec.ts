@@ -15,10 +15,10 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
       await simularApi(page);
 
       const estilo = page.waitForResponse((r) => r.url().includes(`tiles.openfreemap.org/styles/${tema === 'dark' ? 'dark' : 'positron'}`), { timeout: 30_000 });
-      await page.goto('/informe?direccion=Av.+Corrientes+1234');
+      await page.goto('/?direccion=Av.+Corrientes+1234');
       expect((await estilo).ok()).toBe(true);
 
-      const mapa = page.getByRole('region', { name: /Mapa con la dirección/ });
+      const mapa = page.getByRole('region', { name: /Mapa de la Ciudad/ });
       await expect(mapa.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
       await expect(mapa.locator('[aria-label="La dirección"]')).toBeVisible();
       await expect(mapa.locator('[aria-label^="Estación"]')).toBeVisible();
@@ -41,7 +41,7 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
     test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme: 'light' });
     await simularApi(page);
-    await page.goto('/informe?direccion=Av.+Corrientes+1234');
+    await page.goto('/?direccion=Av.+Corrientes+1234');
     const lienzo = page.locator('canvas.maplibregl-canvas');
     await expect(lienzo).toBeVisible({ timeout: 30_000 });
 
@@ -55,7 +55,7 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
   test('accesibilidad con el mapa real dibujado, sin excluirlo (marcadores con nombre, sin controles anidados)', async ({ page }) => {
     test.setTimeout(90_000);
     await simularApi(page);
-    await page.goto('/informe?direccion=Av.+Corrientes+1234');
+    await page.goto('/?direccion=Av.+Corrientes+1234');
     await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
     await page.waitForResponse((r) => /tiles\.openfreemap\.org\/planet\/.+\.pbf/.test(r.url()) && r.ok(), { timeout: 30_000 });
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -65,7 +65,7 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
   test('si falla la descarga del chunk del mapa, el informe sigue en pantalla (no queda en blanco)', async ({ page }) => {
     await simularApi(page);
     await page.route('**/assets/Mapa-*.js', (r) => r.abort());
-    await page.goto('/informe?direccion=Av.+Corrientes+1234');
+    await page.goto('/?direccion=Av.+Corrientes+1234');
     await expect(page.getByText(/No pudimos cargar el mapa/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reintentar el mapa' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
@@ -83,11 +83,11 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
       }
       return r.continue();
     });
-    await page.goto('/informe?direccion=Av.+Corrientes+1234');
+    await page.goto('/?direccion=Av.+Corrientes+1234');
     await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(3_000);
     await expect(page.getByText(/No pudimos dibujar el mapa/)).toHaveCount(0);
-    await expect(page.getByRole('region', { name: /Mapa con la dirección/ })).toBeVisible();
+    await expect(page.getByRole('region', { name: /Mapa de la Ciudad/ })).toBeVisible();
   });
 
   test('cambiar el radio con el mapa abierto no lo recrea: el estilo se pide una sola vez', async ({ page }) => {
@@ -97,7 +97,7 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
     page.on('request', (r) => {
       if (r.url().includes('tiles.openfreemap.org/styles/')) estilos++;
     });
-    await page.goto('/informe?direccion=Av.+Corrientes+1234');
+    await page.goto('/?direccion=Av.+Corrientes+1234');
     await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
     await page.getByRole('radio', { name: '450 m' }).click();
     await expect(page).toHaveURL(/radio=450/);
@@ -109,7 +109,7 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
   test('si el mapa no carga (sin red a los tiles), el informe se entiende igual', async ({ page }) => {
     await simularApi(page);
     await page.route('**/tiles.openfreemap.org/**', (r) => r.abort());
-    await page.goto('/informe?direccion=Av.+Corrientes+1234');
+    await page.goto('/?direccion=Av.+Corrientes+1234');
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Subte más cercano' })).toBeVisible();
   });

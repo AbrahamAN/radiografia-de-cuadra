@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Boton } from './Boton';
 
 export const MAXIMO_DIRECCION = 200;
@@ -15,6 +15,8 @@ export interface CampoDireccionProps {
  */
 export function CampoDireccion({ valorInicial = '', onEnviar, deshabilitado = false }: CampoDireccionProps) {
   const [valor, setValor] = useState(valorInicial);
+  // Si la dirección de la URL cambia (atrás, un ejemplo, un enlace), el campo la sigue; no se vuelve a crear, para no perder el foco.
+  useEffect(() => setValor(valorInicial), [valorInicial]);
   const [error, setError] = useState<string | null>(null);
   const idCampo = useId();
   const idError = useId();

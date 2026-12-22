@@ -4,7 +4,7 @@ import { urlApi } from '../config';
 
 export function PieDeAtribucion() {
   return (
-    <footer className="mt-12 border-t border-borde bg-hundido">
+    <footer className="border-t border-borde bg-hundido">
       <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-8 text-sm text-atenuado">
         <p className="m-0">
           Datos abiertos del Gobierno de la Ciudad de Buenos Aires (

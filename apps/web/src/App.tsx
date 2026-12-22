@@ -1,13 +1,12 @@
 import { Suspense, lazy } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Boton } from './componentes/Boton';
 import { LimiteDeErrores } from './componentes/LimiteDeErrores';
 import { PieDeAtribucion } from './componentes/PieDeAtribucion';
 import { SelectorDeTema } from './componentes/SelectorDeTema';
 import { usePantalla } from './lib/use-pantalla';
-import Portada from './paginas/Portada';
+import Explorador from './paginas/Explorador';
 
-const Informe = lazy(() => import('./paginas/Informe'));
 const SistemaDeDiseno = lazy(() => import('./paginas/SistemaDeDiseno'));
 
 function NoEncontrada() {
@@ -23,6 +22,12 @@ function NoEncontrada() {
   );
 }
 
+/** Los enlaces de antes (/informe?direccion=…) siguen andando: van a la pantalla única con los mismos parámetros. */
+function DesdeInforme() {
+  const { search } = useLocation();
+  return <Navigate to={`/${search}`} replace />;
+}
+
 export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
@@ -33,7 +38,7 @@ export default function App() {
         Saltar al contenido
       </a>
       <header className="border-b border-borde bg-superficie">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
+        <div className="flex items-center justify-between gap-4 px-4 py-3">
           <Link to="/" className="inline-flex min-h-11 items-center gap-2 font-semibold text-tinta no-underline">
             <img src="/favicon.svg" alt="" width="24" height="24" />
             Radiografía de la cuadra
@@ -59,8 +64,8 @@ export default function App() {
         >
           <Suspense fallback={<p role="status" className="mx-auto max-w-5xl px-4 py-10 text-atenuado">Cargando…</p>}>
             <Routes>
-              <Route path="/" element={<Portada />} />
-              <Route path="/informe" element={<Informe />} />
+              <Route path="/" element={<Explorador />} />
+              <Route path="/informe" element={<DesdeInforme />} />
               <Route path="/sistema-de-diseno" element={<SistemaDeDiseno />} />
               <Route path="*" element={<NoEncontrada />} />
             </Routes>

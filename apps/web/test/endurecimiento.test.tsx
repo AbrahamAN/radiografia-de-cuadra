@@ -10,9 +10,9 @@ import { EstadoError } from '../src/componentes/EstadoError';
 import { LimiteDeErrores } from '../src/componentes/LimiteDeErrores';
 import { urlApi } from '../src/config';
 import { reiniciarPrimeraPantalla } from '../src/lib/use-pantalla';
-import PantallaInforme, { rotulo } from '../src/paginas/Informe';
-import Portada from '../src/paginas/Portada';
-import { informeReal, respuestaJson } from './ayudas';
+import { rotulo } from '../src/componentes/TarjetasDelInforme';
+import Explorador from '../src/paginas/Explorador';
+import { alertaConTexto, informeReal, respuestaJson } from './ayudas';
 
 vi.mock('../src/componentes/MapaCargable', () => ({ MapaCargable: () => <div data-testid="mapa" /> }));
 
@@ -47,8 +47,7 @@ function pantallas(entradas: string[], indice?: number) {
   return render(
     <MemoryRouter initialEntries={entradas} {...(indice === undefined ? {} : { initialIndex: indice })}>
       <Routes>
-        <Route path="/" element={<Portada />} />
-        <Route path="/informe" element={<PantallaInforme />} />
+        <Route path="/" element={<Explorador />} />
       </Routes>
       <Ubicacion />
       <Atras />
@@ -75,7 +74,7 @@ describe('la URL de la API sale de VITE_API_URL', () => {
   it('la pantalla de informe pide a la API configurada, no al mismo origen', async () => {
     vi.stubEnv('VITE_API_URL', 'https://api.cuadra.test');
     fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
-    pantallas(['/informe?direccion=Av.+Corrientes+1234']);
+    pantallas(['/?direccion=Av.+Corrientes+1234']);
     await screen.findByRole('region', { name: 'Delitos registrados' });
     expect(fetchSimulado.mock.calls[0]![0]).toMatch(/^https:\/\/api\.cuadra\.test\/v1\/informe\?/);
   });
@@ -116,7 +115,7 @@ describe('claves peligrosas que llegan de la API', () => {
       .replace('"porCategoria":{', '"porCategoria":{"__proto__":1,"toString":2,');
     expect(cuerpo).toContain('"__proto__":5');
     fetchSimulado.mockResolvedValue(new Response(cuerpo, { headers: { 'content-type': 'application/json' } }));
-    pantallas(['/informe?direccion=Av.+Corrientes+1234']);
+    pantallas(['/?direccion=Av.+Corrientes+1234']);
     const delitos = await screen.findByRole('region', { name: 'Delitos registrados' });
     expect(within(delitos).getByText('__proto__')).toBeInTheDocument();
     expect(within(delitos).getByText('constructor')).toBeInTheDocument();
@@ -146,7 +145,7 @@ describe('historial: "atrás" no vuelve a una URL inválida', () => {
   it('un radio inválido se corrige con replace: atrás lleva a la pantalla anterior, no al radio corregido', async () => {
     fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
     // La persona venía de la portada y entró (por un enlace viejo) a un informe con radio inválido.
-    pantallas(['/', '/informe?direccion=Av.+Corrientes+1234&radio=275'], 1);
+    pantallas(['/', '/?direccion=Av.+Corrientes+1234&radio=275'], 1);
     await waitFor(() => expect(ubicacion()).toContain('radio=300'));
     await screen.findByRole('region', { name: 'Delitos registrados' });
     // Con `push` quedaría [/, ...275, ...300] y atrás volvería a 275 (que se re-normaliza): la persona quedaría atrapada.
@@ -158,7 +157,7 @@ describe('historial: "atrás" no vuelve a una URL inválida', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
-    pantallas(['/informe?direccion=Av.+Corrientes+1234&radio=300']);
+    pantallas(['/?direccion=Av.+Corrientes+1234&radio=300']);
     await screen.findByRole('region', { name: 'Delitos registrados' });
     await usuario.click(screen.getByRole('radio', { name: '450 m' }));
     await act(() => vi.advanceTimersByTimeAsync(400));
@@ -212,8 +211,8 @@ describe('useInforme: nunca muestra el informe de otra dirección', () => {
 
 describe('Informe: direcciones largas, años y anuncios', () => {
   it('una dirección de más de 200 caracteres en la URL se avisa y no se pide ni se recorta', async () => {
-    pantallas([`/informe?direccion=${'a'.repeat(201)}`]);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Revisá la dirección');
+    pantallas([`/?direccion=${'a'.repeat(201)}`]);
+    expect(await alertaConTexto('Revisá la dirección')).toBeInTheDocument();
     expect(fetchSimulado).not.toHaveBeenCalled();
   });
 
@@ -225,7 +224,7 @@ describe('Informe: direcciones largas, años y anuncios', () => {
       indicadores: { ...informe.indicadores, inundaciones: { ...informe.indicadores.inundaciones, fuente: { ...informe.indicadores.inundaciones.fuente, fechaDato: '2021-03-04' } } },
     };
     fetchSimulado.mockResolvedValue(respuestaJson(otro));
-    pantallas(['/informe?direccion=Av.+Corrientes+1234']);
+    pantallas(['/?direccion=Av.+Corrientes+1234']);
     await screen.findByRole('region', { name: 'Anegamiento (relevamiento de 2021)' });
     expect(screen.getByText(/hechos y reclamos de 2026/)).toBeInTheDocument();
     expect(screen.getByText(/reclamos en 2026/)).toBeInTheDocument();
@@ -235,7 +234,7 @@ describe('Informe: direcciones largas, años y anuncios', () => {
 
   it('anuncia que el informe está listo en una región en vivo que ya existía', async () => {
     fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
-    const { container } = pantallas(['/informe?direccion=Av.+Corrientes+1234']);
+    const { container } = pantallas(['/?direccion=Av.+Corrientes+1234']);
     const region = container.querySelector('[aria-live="polite"].sr-only')!;
     expect(region).toBeEmptyDOMElement();
     await waitFor(() => expect(region).toHaveTextContent('Informe listo para Corrientes Av. 1234'));
@@ -243,7 +242,7 @@ describe('Informe: direcciones largas, años y anuncios', () => {
 });
 
 describe('título de la pestaña y foco al navegar', () => {
-  it('la primera pantalla no roba el foco; al navegar, el foco va al contenido nuevo y el título cambia', async () => {
+  it('la primera pantalla no roba el foco; al buscar, el título cambia y el foco queda en el buscador', async () => {
     fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
     pantallas(['/']);
     expect(document.title).toBe('Radiografía de la cuadra');
@@ -251,7 +250,8 @@ describe('título de la pestaña y foco al navegar', () => {
 
     await userEvent.setup().type(screen.getByLabelText(/Dirección en la Ciudad/), 'Av. Corrientes 1234{Enter}');
     await screen.findByRole('region', { name: 'Delitos registrados' });
-    expect(document.activeElement).toBe(document.getElementById('contenido'));
+    // Es la misma pantalla: no hay nada que enfocar de nuevo. El resultado se anuncia en la región en vivo.
+    expect(document.activeElement).toBe(screen.getByLabelText(/Dirección en la Ciudad/));
     await waitFor(() => expect(document.title).toBe('Corrientes Av. 1234 · Radiografía de la cuadra'));
   });
 });

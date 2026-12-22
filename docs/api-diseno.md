@@ -37,6 +37,7 @@ flowchart LR
 | Método y ruta | Qué devuelve |
 |---|---|
 | `GET /v1/informe?direccion=…&radio=300` | El informe. `radio` es opcional: uno de 150, 200, 250, 300, 350, 400, 450 o 500 (metros). |
+| `GET /v1/informe?lat=…&lon=…&radio=300` | El informe de un punto del mapa (v1.1, aditivo: no cambia nada de lo anterior). |
 | `GET /v1/fuentes` | Cada fuente con licencia, fecha del dato y totales de la última carga. |
 | `GET /v1/salud` | `{ "estado", "base" }`. 503 si la base no responde. |
 | `GET /docs` | Documentación interactiva (OpenAPI). `GET /docs-json` trae el JSON. |
@@ -121,3 +122,20 @@ Nunca: "tendencia", "aumentó", "bajó", "peligrosa", "segura", "tranquila", "ri
 | Los códigos de error y advertencia de esta página son los del código; el ejemplo real cumple el contrato | `endurecimiento.test.ts`: "el contrato y la documentación dicen lo mismo que el código" |
 | CORS cerrado por defecto | `http.test.ts`: "CORS" |
 | Frases del informe | `informe.test.ts` (dominio) y `http.test.ts` |
+
+## Consulta por punto (2026-12-22)
+
+`GET /v1/informe` acepta, en lugar de `direccion`, un par `lat` y `lon`. Es un cambio **aditivo** del contrato: la forma del informe no cambia.
+
+| Regla | Detalle |
+|---|---|
+| Una cosa o la otra | `direccion`, o `lat` y `lon` juntos. Las dos cosas, o solo una de las dos coordenadas, es `400 PARAMETRO_INVALIDO`. |
+| Formato | Decimales simples (`-34.60371`): sin notación científica, sin `NaN`, sin espacios, sin repetir el parámetro. |
+| Cerca de la Ciudad | Más de 0,02° (~2 km) fuera del rectángulo de la Ciudad es `422 DIRECCION_FUERA_DE_CABA` sin tocar la base (atrapa lat y lon al revés y el (0, 0)). |
+| Dentro del límite real | Un punto cerca pero afuera (Vicente López, el río, Avellaneda) es `422 DIRECCION_FUERA_DE_CABA`: se comprueba con el mismo límite de las 15 comunas, como un círculo de radio 0 (`circuloCompleto(punto, 0)`, verdadero solo si el punto está estrictamente adentro). |
+| Redondeo | A 5 decimales (~1 m). El informe devuelve el punto ya redondeado en `centro`; dos pedidos casi iguales comparten caché. |
+| Sin geocodificador | No se llama a USIG: el límite de 20 pedidos por minuto sigue valiendo, pero no se depende de un servicio externo. |
+| `direccion` del informe | `Punto elegido en el mapa (-34.60371, -58.38156)`: no se inventa una dirección. |
+| Caché | Igual que por dirección: `Cache-Control` solo en las respuestas 200; los errores no se guardan. |
+
+Los números de un punto son los mismos que los de la dirección que resuelve a ese punto (lo prueba un test). En un PostgreSQL real se prueba además que `circuloCompleto` con radio 0 distinga adentro de afuera (`postgres-real.test.ts`, en el CI).

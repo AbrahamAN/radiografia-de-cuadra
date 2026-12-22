@@ -61,6 +61,14 @@ describe.skipIf(!URL_BASE)('PostgreSQL real: carga, transacciones y pool', () =>
     expect((await db.query<{ n: number }>('SELECT count(*)::int AS n FROM delito')).rows[0]!.n).toBe(antes);
   });
 
+  it('un punto elegido en el mapa: adentro del límite pasa y afuera no (círculo de radio 0)', async () => {
+    await cargarEnBase(db, datosDeLaCiudadDePrueba());
+    const postgis = new AdaptadorPostgis(db);
+    expect(await postgis.circuloCompleto({ lat: -34.6, lon: -58.4 }, 0)).toBe(true);
+    expect(await postgis.circuloCompleto({ lat: -34.6, lon: -58.43 }, 0)).toBe(false); // al oeste del cuadrado de prueba
+    expect(await postgis.circuloCompleto({ lat: -34.6, lon: -58.4 }, 100_000)).toBe(false); // un círculo enorme sí se corta
+  });
+
   it('varias consultas en paralelo (más que las conexiones del pool) terminan bien', async () => {
     await cargarEnBase(db, datosDeLaCiudadDePrueba());
     const postgis = new AdaptadorPostgis(db);

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Informe } from '@radiografia/dominio/contrato';
+import { screen } from '@testing-library/react';
 
 // Con jsdom, `new URL()` es la de jsdom y fileURLToPath la rechaza: se parte de la ruta de este archivo como texto.
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -37,3 +38,11 @@ export const PROHIBIDAS: [string, RegExp][] = [
   ['riesgo de inundación', /riesgo de inundaci/i],
   ['"alto" aislado', /\balto\b/i],
 ];
+
+/** Las alertas con texto (el campo de dirección tiene la suya, vacía hasta que haya un error de validación). */
+export async function alertaConTexto(texto: string | RegExp): Promise<HTMLElement> {
+  const elemento = await screen.findByText(texto);
+  const alerta = elemento.closest<HTMLElement>('[role="alert"]');
+  if (!alerta) throw new Error(`"${String(texto)}" no está dentro de una región role="alert"`);
+  return alerta;
+}

@@ -3,6 +3,7 @@ import { ESPERA_POR_DEFECTO_S, leerRetryAfter, segundosHasta } from '../src/lib/
 import { fechaLarga, formatoNumero, formatoPorcentaje, tituloDeDireccion } from '../src/lib/formato';
 import { circuloGeoJson, distanciaM, puntoA } from '../src/lib/geo';
 import { aplicarPreferencia, leerPreferencia, temaEfectivo } from '../src/lib/tema';
+import { estaEnLaCiudad, puntoDeUrl, redondearPunto } from '../src/paginas/Explorador';
 import { informeReal, NOMBRES_DE_EJEMPLOS } from './ayudas';
 
 describe('tituloDeDireccion', () => {
@@ -146,5 +147,34 @@ describe('tema', () => {
     expect(temaEfectivo()).toBe('oscuro');
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
     expect(temaEfectivo()).toBe('claro');
+  });
+});
+
+describe('contorno de la Ciudad: ¿este punto está adentro?', () => {
+  it.each([
+    ['el Obelisco', -34.60371, -58.38156, true],
+    ['Plaza Italia', -34.5805, -58.4206, true],
+    ['La Boca', -34.6345, -58.3631, true],
+    ['Liniers', -34.6444, -58.5206, true],
+    ['Vicente López, al norte de la Gral. Paz', -34.5, -58.48, false],
+    ['Avellaneda, del otro lado del Riachuelo', -34.6637, -58.3646, false],
+    ['el Río de la Plata', -34.55, -58.33, false],
+    ['La Matanza', -34.7, -58.6, false],
+    ['el (0, 0) de un error de tipeo', 0, 0, false],
+  ])('%s', (_nombre, lat, lon, adentro) => {
+    expect(estaEnLaCiudad({ lat, lon })).toBe(adentro);
+  });
+});
+
+describe('puntoDeUrl y redondearPunto', () => {
+  it('lee dos decimales simples y nada más', () => {
+    expect(puntoDeUrl('-34.6037', '-58.3816')).toEqual({ lat: -34.6037, lon: -58.3816 });
+    for (const [lat, lon] of [['abc', '-58'], ['-34.6', null], [null, '-58.4'], ['1e1', '2'], ['', ''], ['-34.6 ', '-58.4'], ['--34', '-58'], ['NaN', '1']] as const) {
+      expect(puntoDeUrl(lat, lon), `${lat},${lon}`).toBeNull();
+    }
+  });
+
+  it('redondea a 5 decimales, como la API', () => {
+    expect(redondearPunto({ lat: -34.603712345, lon: -58.381559999 })).toEqual({ lat: -34.60371, lon: -58.38156 });
   });
 });

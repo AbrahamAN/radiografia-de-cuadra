@@ -54,7 +54,7 @@ test.describe('humo contra la web publicada (API real, base real, mapa real)', (
     await expect(page.getByRole('region', { name: 'Subte más cercano' })).toContainText(`${corrientes.esperado.subteMetros}`);
 
     // Mapa real con tiles reales.
-    const mapa = page.getByRole('region', { name: /Mapa con la dirección/ });
+    const mapa = page.getByRole('region', { name: /Mapa de la Ciudad/ });
     await expect(mapa.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
     await expect(mapa.locator('[aria-label="La dirección"]')).toBeVisible();
     // La atribución del estilo se completa cuando llegan los tiles: se espera a que aparezca antes de contarla.
@@ -65,7 +65,7 @@ test.describe('humo contra la web publicada (API real, base real, mapa real)', (
   });
 
   test('accesibilidad (axe, WCAG A y AA) sobre el informe publicado, con el mapa dibujado y sin excluir nada', async ({ page }) => {
-    await page.goto('/informe?direccion=Honduras+5000');
+    await page.goto('/?direccion=Honduras+5000');
     await expect(page.getByRole('region', { name: 'Subte más cercano' })).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -73,7 +73,7 @@ test.describe('humo contra la web publicada (API real, base real, mapa real)', (
   });
 
   test('recarga directa en un informe y cambio de radio contra la API real', async ({ page }) => {
-    await page.goto('/informe?direccion=Av.+Triunvirato+4000&radio=200');
+    await page.goto('/?direccion=Av.+Triunvirato+4000&radio=200');
     await expect(page.getByRole('radio', { name: '200 m' })).toBeChecked();
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible({ timeout: 45_000 });
     await page.getByRole('radio', { name: '400 m' }).click();
@@ -81,10 +81,25 @@ test.describe('humo contra la web publicada (API real, base real, mapa real)', (
     await expect(page.getByText(/dentro de 400 m/).first()).toBeVisible({ timeout: 45_000 });
   });
 
+  test('tocar el mapa real elige un lugar y trae su informe real (por punto, sin geocodificar)', async ({ page }) => {
+    const errores = vigilar(page);
+    await page.goto('/');
+    const lienzo = page.locator('canvas.maplibregl-canvas');
+    await expect(lienzo).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Tocá el mapa para ver el informe de ese lugar.')).toBeVisible();
+    // "Elegir el centro del mapa": con la vista inicial, el centro cae dentro de la Ciudad.
+    await page.getByRole('button', { name: 'Elegir el centro del mapa' }).click();
+    await expect(page).toHaveURL(/\?lat=-34\.\d+&lon=-58\.\d+&radio=300/);
+    await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole('heading', { level: 1, name: 'Lugar elegido en el mapa' })).toBeVisible();
+    await expect(page.locator('[aria-label="La dirección"]')).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
   test('una dirección inexistente muestra un mensaje claro y ningún código', async ({ page }) => {
-    await page.goto('/informe?direccion=asdf');
-    const alerta = page.getByRole('alert');
-    await expect(alerta).toContainText('No encontramos esa dirección', { timeout: 45_000 });
+    await page.goto('/?direccion=asdf');
+    const alerta = page.getByRole('alert').filter({ hasText: 'No encontramos esa dirección' });
+    await expect(alerta).toBeVisible({ timeout: 45_000 });
     await expect(alerta).not.toContainText(/[A-Z]{3,}_[A-Z_]{3,}/);
   });
 
@@ -98,7 +113,7 @@ test.describe('humo contra la web publicada (API real, base real, mapa real)', (
   test.describe('a 320 px', () => {
     test.use({ viewport: { width: 320, height: 640 } });
     test('el informe no tiene scroll horizontal', async ({ page }) => {
-      await page.goto('/informe?direccion=Av.+Corrientes+1234');
+      await page.goto('/?direccion=Av.+Corrientes+1234');
       await expect(page.getByRole('region', { name: 'Subte más cercano' })).toBeVisible({ timeout: 45_000 });
       const { scroll, ancho } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, ancho: document.documentElement.clientWidth }));
       expect(scroll).toBeLessThanOrEqual(ancho);

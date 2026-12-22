@@ -38,3 +38,24 @@ export function distanciaM(a: Punto, b: Punto): number {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * A_RADIANES) * Math.cos(b.lat * A_RADIANES) * Math.sin(dLon / 2) ** 2;
   return 2 * RADIO_TIERRA_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
+
+/** Rectángulo (con un margen) que contiene a la Ciudad: sirve para encuadrar el mapa y descartar clics muy lejanos. */
+export const LIMITES_DEL_MAPA = { oeste: -58.6, sur: -34.76, este: -58.28, norte: -34.48 } as const;
+
+type Anillo = readonly (readonly number[])[];
+
+/** Ray casting sobre un anillo GeoJSON ([lon, lat]). Los puntos justo en el borde pueden caer de cualquier lado. */
+function enAnillo(p: Punto, anillo: Anillo): boolean {
+  let adentro = false;
+  for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) {
+    const [xi, yi] = anillo[i] as [number, number];
+    const [xj, yj] = anillo[j] as [number, number];
+    if (yi > p.lat !== yj > p.lat && p.lon < ((xj - xi) * (p.lat - yi)) / (yj - yi) + xi) adentro = !adentro;
+  }
+  return adentro;
+}
+
+/** ¿El punto cae dentro de alguno de los polígonos (solo se mira el anillo exterior de cada uno)? */
+export function puntoEnPoligonos(p: Punto, poligonos: readonly (readonly Anillo[])[]): boolean {
+  return poligonos.some((poligono) => poligono[0] !== undefined && enAnillo(p, poligono[0]));
+}

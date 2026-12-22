@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { DIRECCIONES, informeDe, simularApi, vigilarConsola } from './ayudas';
+import { DIRECCIONES, estiloLocal, informeDe, simularApi, vigilarConsola } from './ayudas';
 
 const URL_INFORME = (direccion: string, radio?: number): string =>
-  `/informe?direccion=${encodeURIComponent(direccion)}${radio ? `&radio=${radio}` : ''}`;
+  `/?direccion=${encodeURIComponent(direccion)}${radio ? `&radio=${radio}` : ''}`;
 
 // Estos flujos prueban la web con las respuestas reales de la API (docs/ejemplos); el mapa real tiene su propio spec.
 test.beforeEach(async ({ page }) => {
@@ -28,7 +28,7 @@ test.describe('portada', () => {
     await page.getByLabel(/Dirección en la Ciudad/).focus();
     await page.keyboard.type('Av. Corrientes 1234');
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/informe\?direccion=Av\.\+Corrientes\+1234/);
+    await expect(page).toHaveURL(/\/\?direccion=Av\.\+Corrientes\+1234/);
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
   });
 
@@ -104,14 +104,14 @@ test.describe('informe', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Radiografía de la cuadra' })).toBeVisible();
   });
 
-  test('al abrir un informe el foco va al contenido y la pestaña lleva el título de la dirección', async ({ page }) => {
+  test('al buscar, la pestaña lleva el título de la dirección y el foco queda en el buscador', async ({ page }) => {
     await simularApi(page);
     await page.goto('/');
     await expect(page).toHaveTitle('Radiografía de la cuadra');
     await page.getByLabel(/Dirección en la Ciudad/).fill('Av. Corrientes 1234');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
-    await expect(page.locator('main#contenido')).toBeFocused();
+    await expect(page.getByLabel(/Dirección en la Ciudad/)).toBeFocused();
     await expect(page).toHaveTitle('Corrientes Av. 1234 · Radiografía de la cuadra');
   });
 
@@ -135,8 +135,9 @@ test.describe('errores', () => {
     test(nombre, async ({ page }) => {
       await simularApi(page, comportamiento);
       await page.goto(URL_INFORME('Algo 1'));
-      const alerta = page.getByRole('alert');
-      await expect(alerta).toContainText(titulo);
+      // El campo de dirección tiene su propia alerta (vacía): se mira la que trae el mensaje.
+      const alerta = page.getByRole('alert').filter({ hasText: titulo });
+      await expect(alerta).toBeVisible();
       // Nunca se ve un código de la API ni texto técnico.
       await expect(alerta).not.toContainText(/[A-Z]{3,}_[A-Z_]{3,}|Bad Gateway|SyntaxError|TypeError|undefined/);
       await expect(page.getByRole('region', { name: 'Delitos registrados' })).toHaveCount(0);
@@ -167,6 +168,35 @@ test.describe('errores', () => {
     await expect(boton).toBeEnabled({ timeout: 6_000 });
     await boton.click();
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
+  });
+});
+
+test.describe('política de seguridad de contenido', () => {
+  test('se manda y no permite scripts ni estilos inline, ni cargar nada de otros orígenes salvo los tiles del mapa', async ({ request }) => {
+    const csp = (await request.get('/')).headers()['content-security-policy'];
+    expect(csp).toBeDefined();
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toMatch(/script-src 'self'(;|$)/);
+    expect(csp).toMatch(/style-src 'self'(;|$)/);
+    expect(csp).not.toContain('unsafe-eval');
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
+    const externos = [...csp!.matchAll(/https:\/\/[^\s;]+/g)].map((m) => m[0]);
+    expect([...new Set(externos)]).toEqual(['https://tiles.openfreemap.org']);
+  });
+
+  test('con la política activa, la web y el mapa funcionan sin una sola violación', async ({ page }) => {
+    const violaciones: string[] = [];
+    page.on('console', (m) => /Content Security Policy|Refused to/i.test(m.text()) && violaciones.push(m.text()));
+    await estiloLocal(page);
+    await simularApi(page);
+    await page.goto('/');
+    await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible();
+    await page.getByRole('button', { name: 'Elegir el centro del mapa' }).click();
+    await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
+    await page.getByRole('button', { name: /Tema: Automático/ }).click();
+    await page.waitForTimeout(500);
+    expect(violaciones).toEqual([]);
   });
 });
 

@@ -1,13 +1,22 @@
 import pg from 'pg';
 import type { Db, DbTransaccional } from './db';
 
+/**
+ * `pg` 8 trata `sslmode=require` (y `prefer` y `verify-ca`) como `verify-full`; la v9 pasa a la semántica de libpq, que no verifica
+ * el certificado. Para no depender del cambio (y para que `pg` deje de avisarlo), se pide explícitamente lo que hoy se hace.
+ * Una URL sin `sslmode`, o con otro valor, no se toca.
+ */
+export function conSslEstricto(url: string): string {
+  return url.replace(/([?&])sslmode=(require|prefer|verify-ca)(?=&|$)/, '$1sslmode=verify-full');
+}
+
 /** Base PostgreSQL real (producción y CI) detrás de la misma interfaz que usan los tests con PGlite. */
 export function crearBasePg(
   connectionString: string,
   opciones: { max?: number; /** Para la carga de datos: sin el tiempo máximo por consulta, que está pensado para las consultas de la API. */ sinLimiteDeTiempo?: boolean } = {},
 ): DbTransaccional & { cerrar(): Promise<void> } {
   const pool = new pg.Pool({
-    connectionString,
+    connectionString: conSslEstricto(connectionString),
     max: opciones.max ?? 5,
     connectionTimeoutMillis: 5_000,
     idleTimeoutMillis: 30_000,

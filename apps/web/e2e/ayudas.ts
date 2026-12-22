@@ -49,10 +49,17 @@ export async function simularApi(page: Page, comportamiento: (direccion: string,
     pedidos.push(url.search);
     const direccion = url.searchParams.get('direccion') ?? '';
     const radio = Number(url.searchParams.get('radio') ?? '300');
+    // Un punto del mapa: la API real no geocodifica, el centro es el punto. Se responde con un informe real, con ese centro.
+    const lat = url.searchParams.get('lat');
+    const lon = url.searchParams.get('lon');
+    const informeDelPedido = (): Record<string, unknown> =>
+      lat !== null && lon !== null
+        ? { ...informeDe(DIRECCIONES[0]!, radio), centro: { lat: Number(lat), lon: Number(lon) }, direccion: `Punto elegido en el mapa (${Number(lat).toFixed(5)}, ${Number(lon).toFixed(5)})` }
+        : informeDe(direccion, radio);
     const c = comportamiento(direccion, pedidos.length);
     switch (c.tipo) {
       case 'informe':
-        return ruta.fulfill({ json: informeDe(direccion, radio) });
+        return ruta.fulfill({ json: informeDelPedido() });
       case 'error':
         return ruta.fulfill({ status: c.estado, headers: c.cabeceras ?? {}, json: { codigo: c.codigo, mensaje: c.mensaje ?? 'x' } });
       case 'red-caida':
@@ -63,7 +70,7 @@ export async function simularApi(page: Page, comportamiento: (direccion: string,
         return ruta.fulfill({ status: 200, contentType: 'application/json', body: '{"direccion": ' });
       case 'lento':
         await new Promise((r) => setTimeout(r, c.ms));
-        return ruta.fulfill({ json: informeDe(direccion, radio) });
+        return ruta.fulfill({ json: informeDelPedido() });
     }
   });
   return pedidos;
@@ -77,4 +84,21 @@ export function vigilarConsola(page: Page): string[] {
   });
   page.on('pageerror', (e) => errores.push(`página: ${e.message}`));
   return errores;
+}
+
+/**
+ * Reemplaza los estilos de OpenFreeMap por uno mínimo y local: el mapa de MapLibre es real (WebGL, clics, arrastres, marcadores,
+ * capas) pero no depende de un servicio externo. Devuelve cuántas veces se pidió el estilo, para comprobar que no se recrea.
+ */
+export async function estiloLocal(page: Page): Promise<{ pedidos: () => number }> {
+  let pedidos = 0;
+  await page.route('**/tiles.openfreemap.org/styles/**', (ruta) => {
+    pedidos++;
+    const oscuro = ruta.request().url().endsWith('/dark');
+    return ruta.fulfill({
+      json: { version: 8, sources: {}, layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': oscuro ? '#1b2a30' : '#e8e4dc' } }] },
+    });
+  });
+  await page.route('**/tiles.openfreemap.org/planet/**', (ruta) => ruta.abort());
+  return { pedidos: () => pedidos };
 }

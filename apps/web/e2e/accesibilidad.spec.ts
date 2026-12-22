@@ -10,9 +10,9 @@ async function violaciones(page: Page) {
 
 const PAGINAS: [string, string, (p: Page) => Promise<void>][] = [
   ['portada', '/', async (p) => void (await p.getByRole('heading', { level: 1 }).waitFor())],
-  ['informe', '/informe?direccion=Av.+Corrientes+1234', async (p) => void (await p.getByRole('region', { name: 'Subte más cercano' }).waitFor())],
-  ['informe con radio cortado', '/informe?direccion=Av.+Don+Pedro+de+Mendoza+1500', async (p) => void (await p.getByRole('region', { name: 'Subte más cercano' }).waitFor())],
-  ['informe sin reclamos', '/informe?direccion=Av.+Casta%C3%B1ares+4000', async (p) => void (await p.getByRole('region', { name: 'Subte más cercano' }).waitFor())],
+  ['informe', '/?direccion=Av.+Corrientes+1234', async (p) => void (await p.getByRole('region', { name: 'Subte más cercano' }).waitFor())],
+  ['informe con radio cortado', '/?direccion=Av.+Don+Pedro+de+Mendoza+1500', async (p) => void (await p.getByRole('region', { name: 'Subte más cercano' }).waitFor())],
+  ['informe sin reclamos', '/?direccion=Av.+Casta%C3%B1ares+4000', async (p) => void (await p.getByRole('region', { name: 'Subte más cercano' }).waitFor())],
   ['catálogo', '/sistema-de-diseno', async (p) => void (await p.getByRole('heading', { level: 1 }).waitFor())],
 ];
 
@@ -34,13 +34,13 @@ for (const tema of ['light', 'dark'] as const) {
 
 test('axe: el estado de error y el de carga', async ({ page }) => {
   await simularApi(page, () => ({ tipo: 'error', estado: 404, codigo: 'DIRECCION_NO_ENCONTRADA', mensaje: 'Calle inexistente' }));
-  await page.goto('/informe?direccion=Algo+1');
-  await page.getByRole('alert').waitFor();
+  await page.goto('/?direccion=Algo+1');
+  await page.getByRole('alert').filter({ hasText: 'No encontramos esa dirección' }).waitFor();
   expect(await violaciones(page)).toEqual([]);
 });
 
 test('hay un solo <main>, encabezados en orden y el idioma está declarado', async ({ page }) => {
-  await page.goto('/informe?direccion=Av.+Corrientes+1234');
+  await page.goto('/?direccion=Av.+Corrientes+1234');
   await page.getByRole('region', { name: 'Subte más cercano' }).waitFor();
   await expect(page.locator('main')).toHaveCount(1);
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-AR');
@@ -50,7 +50,7 @@ test('hay un solo <main>, encabezados en orden y el idioma está declarado', asy
 });
 
 test('todos los controles tienen al menos 44 px de alto', async ({ page }) => {
-  await page.goto('/informe?direccion=Av.+Corrientes+1234');
+  await page.goto('/?direccion=Av.+Corrientes+1234');
   await page.getByRole('region', { name: 'Subte más cercano' }).waitFor();
   const chicos = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('button, input[type="text"], label:has(input[type="radio"])')]

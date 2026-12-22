@@ -11,5 +11,5 @@ export const EJEMPLOS: readonly Ejemplo[] = datos.ejemplos.map(({ direccion, mue
 export const ENLACE_AL_INFORME = (direccion: string, radio?: number): string => {
   const p = new URLSearchParams({ direccion });
   if (radio !== undefined) p.set('radio', String(radio));
-  return `/informe?${p}`;
+  return `/?${p}`;
 };

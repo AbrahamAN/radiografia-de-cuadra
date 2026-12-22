@@ -5,6 +5,7 @@ import {
   validarContraEsquema,
   type CodigoError,
   type Informe,
+  type Punto,
 } from '@radiografia/dominio/contrato';
 import { urlApi } from '../config';
 import { leerRetryAfter } from '../lib/cuenta-regresiva';
@@ -25,7 +26,9 @@ export class ErrorDeApi extends Error {
 }
 
 export interface OpcionesPedido {
+  /** Se pide por dirección, o por `punto` (un lugar elegido en el mapa). Si hay `punto`, manda el punto. */
   direccion: string;
+  punto?: Punto;
   radio: number;
   /** Para cancelar el pedido cuando la persona hace otra búsqueda o cambia el radio. */
   senal?: AbortSignal;
@@ -61,8 +64,9 @@ function conTiempoMaximo(senal: AbortSignal | undefined, timeoutMs: number): { s
  * Lanza `ErrorDeApi` con un código estable; una cancelación lanza el AbortError original.
  */
 export async function pedirInforme(opciones: OpcionesPedido): Promise<Informe> {
-  const { direccion, radio, senal, traer = fetch, urlBase = urlApi(), timeoutMs = TIMEOUT_POR_DEFECTO_MS } = opciones;
-  const url = `${urlBase}/v1/informe?${new URLSearchParams({ direccion, radio: String(radio) })}`;
+  const { direccion, punto, radio, senal, traer = fetch, urlBase = urlApi(), timeoutMs = TIMEOUT_POR_DEFECTO_MS } = opciones;
+  const consulta: Record<string, string> = punto ? { lat: String(punto.lat), lon: String(punto.lon) } : { direccion };
+  const url = `${urlBase}/v1/informe?${new URLSearchParams({ ...consulta, radio: String(radio) })}`;
   const tiempo = conTiempoMaximo(senal, timeoutMs);
 
   try {

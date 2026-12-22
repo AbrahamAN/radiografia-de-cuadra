@@ -1,4 +1,4 @@
-import { ErrorDominio, RADIO_POR_DEFECTO_M } from '@radiografia/dominio';
+import { ErrorDominio, RADIO_POR_DEFECTO_M, RECTANGULO_CABA, type Punto } from '@radiografia/dominio';
 
 /** `direccion` llega de la URL: puede faltar, repetirse (array) o ser un objeto. Solo se acepta un texto razonable. */
 export function leerDireccion(valor: unknown, maximo: number): string {
@@ -11,6 +11,30 @@ export function leerDireccion(valor: unknown, maximo: number): string {
     throw new ErrorDominio('PARAMETRO_INVALIDO', `El parámetro "direccion" no puede pasar de ${maximo} caracteres.`);
   }
   return direccion;
+}
+
+/** Decimales de las coordenadas: 5 son ~1 m. Redondear hace que dos clics casi iguales compartan caché. */
+export const DECIMALES_COORDENADA = 5;
+
+const COORDENADA = /^-?\d{1,3}(\.\d{1,12})?$/;
+
+/**
+ * `lat` y `lon` llegan juntos o ninguno. Son texto decimal simple (nada de 1e1 ni de NaN) y tienen que caer
+ * cerca de la Ciudad: un error de tipeo (lat y lon al revés, 0,0) se rechaza antes de tocar la base.
+ */
+export function leerPunto(lat: unknown, lon: unknown): Punto {
+  if (typeof lat !== 'string' || typeof lon !== 'string' || !COORDENADA.test(lat) || !COORDENADA.test(lon)) {
+    throw new ErrorDominio('PARAMETRO_INVALIDO', 'Los parámetros "lat" y "lon" tienen que ser números decimales, uno solo de cada uno.');
+  }
+  const latitud = Number(lat);
+  const longitud = Number(lon);
+  const margen = 0.02;
+  const { latMin, latMax, lonMin, lonMax } = RECTANGULO_CABA;
+  if (latitud < latMin - margen || latitud > latMax + margen || longitud < lonMin - margen || longitud > lonMax + margen) {
+    throw new ErrorDominio('DIRECCION_FUERA_DE_CABA', 'El punto no está en la Ciudad Autónoma de Buenos Aires.');
+  }
+  const redondear = (n: number): number => Number(n.toFixed(DECIMALES_COORDENADA));
+  return { lat: redondear(latitud), lon: redondear(longitud) };
 }
 
 /** `radio` es opcional; si viene, tiene que ser un entero. Que sea uno de los permitidos lo valida el dominio. */

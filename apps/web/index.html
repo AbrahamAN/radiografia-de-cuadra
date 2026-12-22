@@ -7,13 +7,7 @@
     <meta name="description" content="Poné una dirección de la Ciudad de Buenos Aires y mirá delitos registrados, reclamos por ruido, zonas de anegamiento y subte cercano, con sus fuentes y sus límites." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Radiografía de la cuadra</title>
-    <script>
-      // Aplica el tema guardado antes de pintar, para que no parpadee. localStorage puede no estar disponible.
-      try {
-        var t = localStorage.getItem('tema');
-        if (t === 'claro' || t === 'oscuro') document.documentElement.dataset.tema = t;
-      } catch (e) {}
-    </script>
+    <script src="/tema-inicial.js"></script>
   </head>
   <body>
     <div id="raiz"></div>
