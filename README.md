@@ -1,6 +1,6 @@
 # Radiografía de la cuadra
 
-Abrís la web y ya tenés el mapa de la Ciudad de Buenos Aires. **Tocá un lugar, arrastrá el marcador o buscá una dirección** y mirá, en un solo informe, los **delitos registrados**, los **reclamos por ruido**, las **zonas de anegamiento** y el **subte más cercano**. Cada número trae su fuente, su licencia y sus límites.
+Abrís la web y ya tenés el mapa de la Ciudad de Buenos Aires. **Tocá un lugar, arrastrá el marcador o buscá una dirección** y mirá, en un solo informe, los **delitos registrados**, los **reclamos por ruido**, las **zonas de anegamiento** y el **subte más cercano**, y en el mapa **qué hay alrededor**: subte, carnicerías, verdulerías, panaderías, farmacias, supermercados y más, como pines con su icono. Cada número trae su fuente, su licencia y sus límites.
 
 <p align="center">
   <img src="docs/capturas/inicio-claro.png" alt="Pantalla inicial: el mapa de la Ciudad de Buenos Aires con su contorno, el buscador de direcciones y seis ejemplos" width="760">
@@ -19,11 +19,15 @@ Es un proyecto de portfolio de un desarrollador full-stack de Buenos Aires.
 ## Cómo se usa
 
 - **Tocá el mapa** dentro del contorno de la Ciudad: aparece el informe de ese lugar. Con el botón «Elegir el centro del mapa» (o con el teclado) elegís lo que estás mirando.
+- **Prendé y apagá categorías** con los chips de arriba (subte, supermercados, carnicerías, verdulerías, panaderías, farmacias, kioscos, bares, cafés, salud, escuelas, bancos, plazas). Tocá un pin para ver qué es, o abrí una categoría en la lista para ver los más cercanos con su distancia.
+- En el teléfono el informe es una **hoja que se asoma desde abajo**: cerrada deja ver el título y tres cifras; con el asa se abre.
 - **Arrastrá el marcador** para mover el lugar; el informe se actualiza al soltarlo.
 - **Buscá una dirección** y el mapa se acerca y encuadra el círculo. O probá uno de los seis ejemplos.
 - **Cambiá el radio** (150 a 500 m): el círculo cambia al instante y el informe se pide una sola vez.
 - Todo queda en la URL (`/?lat=-34.60371&lon=-58.38156&radio=300` o `/?direccion=…`): se comparte, se recarga y funciona el botón atrás.
 - Tocar **fuera de la Ciudad** avisa y no gasta ningún pedido a la API.
+
+> **Sobre los comercios del mapa.** Salen de OpenStreetMap (a través de los mapas de OpenFreeMap), no de BA Data: es un mapa colaborativo, así que puede faltar alguno o estar desactualizado, y la web lo dice donde los muestra. Los números del informe (delitos, ruido, anegamiento, subte) sí vienen de datos oficiales.
 
 ## Qué lo hace distinto
 
@@ -106,8 +110,8 @@ DATOS_DIR=datos npm test -w @radiografia/api   # además, la carga contra los ar
 |---|---|---|
 | Dominio | 133 | Reglas, redacción, percentiles, parser de USIG |
 | API | 177 (+13 que necesitan un PostgreSQL real o los archivos de BA Data) | Paridad PostGIS contra la referencia en memoria, carga, USIG, errores, seguridad, contrato contra la documentación |
-| Web | 248 | Cliente de la API, componentes, flujos, mapa, contraste de cada par de tokens, peso del bundle |
-| e2e | 64 | Navegador real y MapLibre real (clics, arrastre del marcador, teclado), la política de seguridad de contenido sin violaciones, accesibilidad con axe en dos temas (también con el mapa dibujado), teléfono y 320 px |
+| Web | 313 | Cliente de la API, componentes, flujos, mapa, contraste de cada par de tokens, peso del bundle |
+| e2e | 67 | Navegador real y MapLibre real (clics, arrastre del marcador, teclado), la política de seguridad de contenido sin violaciones, accesibilidad con axe en dos temas (también con el mapa dibujado), teléfono y 320 px |
 
 Los tests de la API corren contra PGlite (PostGIS en memoria). La misma batería de paridad, más la carga, el rollback y el pool de `pg`, está escrita también para un **PostgreSQL con PostGIS real** (`apps/api/test/postgres-real.test.ts`), que corre en el CI con `postgis/postgis`; **no se pudo ejecutar localmente** (no hay Docker ni PostgreSQL en la máquina de desarrollo), así que su primera corrida en el CI es la que lo confirma.
 

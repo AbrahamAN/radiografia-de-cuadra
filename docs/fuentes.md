@@ -96,3 +96,18 @@ Convención: **[V]** verificado (medido o citado de la fuente), **[I]** inferido
   - Caída de Robo 2025 investigada y documentada arriba (sin explicación confirmada).
 - Ronda 2: verificador sobre lo cambiado (delitos, SUACI, anegamiento, coherencia): 0 errores de cifras, 5 retoques de redacción, ya aplicados en v4. No quedó nada para volver al investigador.
 - Siguen sin verificar ([?]): metodología de delitos (PDF de imágenes), manual de USIG (error de certificado), red hidrométrica, contraste del subte con SBASE. Consulta posible: datosabiertos@buenosaires.gob.ar.
+
+## Anexo (2026-12-22): comercios y servicios alrededor (OpenStreetMap vía OpenFreeMap)
+
+No es una fuente de BA Data y no pasó por el ciclo de verificación de las cinco anteriores: se agregó con el rediseño de la web (ver `docs/web.md`, v6). Etiquetas: **[V]** verificado con una consulta real el 2026-12-22, **[I]** inferido, **[?]** sin verificar.
+
+| Dato | Estado | Detalle |
+|---|---|---|
+| La capa `poi` de los mapas de OpenFreeMap trae comercios y servicios de Buenos Aires | **[V]** | Se leyó con `querySourceFeatures` en un navegador real: 3.783 puntos en una zona de ~900 m del Obelisco (con duplicados entre teselas). |
+| Las claves `clase/subclase` usadas existen | **[V]** | Por ejemplo `butcher/butcher` (6), `grocery/supermarket` (51), `grocery/greengrocer` (14), `bakery/bakery` (38), `pharmacy/pharmacy` (71), `bar/bar` (54), `bar/nightclub` (9), `railway/subway` (21 repetidos). La lista completa está en `apps/web/src/lib/categorias.ts` y un test falla si una categoría no aparece en la muestra real. |
+| Licencia | **[V]** | OpenStreetMap, ODbL; OpenFreeMap © OpenMapTiles. La atribución se muestra en el mapa y en la lista. |
+| Las teselas de zoom bajo traen menos comercios | **[V]** | Por eso la lista solo se arma con el mapa acercado a 14 niveles o más. |
+| Los datos son completos | **No** | Es un mapa colaborativo: en el microcentro hay solo 6 carnicerías cargadas, y muchos comercios no tienen nombre. La web lo dice. |
+| Los comercios de OpenStreetMap coinciden con el dataset de subte de BA Data | **No siempre** | Av. Corrientes 1234: BA Data da 275 m (Tribunales); OpenStreetMap tiene una estación de la línea B a 262 m. No se resolvió: se muestran las dos, cada una con su fuente. |
+| Cuándo se actualizan las teselas | **[?]** | No se verificó con qué frecuencia OpenFreeMap regenera las teselas. |
+

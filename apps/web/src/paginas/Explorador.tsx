@@ -1,19 +1,25 @@
-import type { Punto } from '@radiografia/dominio/contrato';
+import type { Informe, Punto } from '@radiografia/dominio/contrato';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorDeApi } from '../api/cliente';
 import { useInforme } from '../api/use-informe';
 import { ListaDeAdvertencias } from '../componentes/Advertencia';
 import { CampoDireccion } from '../componentes/CampoDireccion';
+import { ChipsDeCategorias } from '../componentes/ChipsDeCategorias';
 import { EstadoCargando } from '../componentes/EstadoCargando';
 import { EstadoError } from '../componentes/EstadoError';
+import { IconoMira } from '../componentes/Iconos';
 import { MapaCargable } from '../componentes/MapaCargable';
+import { QueHayAlrededor } from '../componentes/QueHayAlrededor';
+import { SelectorDeTema } from '../componentes/SelectorDeTema';
 import { SelectorRadio } from '../componentes/SelectorRadio';
 import { anio, Tarjetas } from '../componentes/TarjetasDelInforme';
 import contorno from '../contorno/caba.json';
 import { EJEMPLOS, ENLACE_AL_INFORME } from '../ejemplos';
-import { tituloDeDireccion } from '../lib/formato';
+import { CATEGORIAS_POR_DEFECTO, type IdCategoria } from '../lib/categorias';
+import { formatoNumero, tituloDeDireccion } from '../lib/formato';
 import { puntoEnPoligonos } from '../lib/geo';
+import { contarPorCategoria, type Lugar } from '../lib/lugares';
 import { MAXIMO_DIRECCION_URL, radioDeUrl } from '../lib/url';
 import { NOMBRE_DEL_SITIO, usePantalla } from '../lib/use-pantalla';
 import { useTemaEfectivo } from '../lib/use-tema';
@@ -39,6 +45,12 @@ export const estaEnLaCiudad = (p: Punto): boolean => puntoEnPoligonos(p, POLIGON
 
 const coordenadasEnTexto = (p: Punto): string => `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
 
+/** Los lugares que el mapa leyó, junto con para qué lugar y radio los leyó: si no coincide con el actual, no se usan. */
+interface LugaresLeidos {
+  para: string | null;
+  lista: Lugar[] | null;
+}
+
 export default function Explorador() {
   const [params, setParams] = useSearchParams();
   const escrita = (params.get('direccion') ?? '').trim().replace(/\s+/g, ' ');
@@ -46,6 +58,13 @@ export default function Explorador() {
   const [aviso, setAviso] = useState<string | null>(null);
   // Cómo se eligió el lugar: una búsqueda encuadra el círculo; un clic no mueve el mapa más de lo necesario.
   const [origen, setOrigen] = useState<'busqueda' | 'mapa'>('busqueda');
+  const [categoriasActivas, setCategoriasActivas] = useState<IdCategoria[]>([...CATEGORIAS_POR_DEFECTO]);
+  const [leidos, setLeidos] = useState<LugaresLeidos>({ para: null, lista: null });
+  const [enfocado, setEnfocado] = useState<Lugar | null>(null);
+  const [categoriaAbierta, setCategoriaAbierta] = useState<IdCategoria | null>(null);
+  const [centroDeLaVista, setCentroDeLaVista] = useState<Punto | null>(null);
+  // En un teléfono el informe es una hoja que se asoma desde abajo: cerrada deja ver el título y el resumen.
+  const [hojaAbierta, setHojaAbierta] = useState(false);
 
   // Más de 200 caracteres no se recorta (se mostraría el informe de otra dirección): se avisa y no se pide nada.
   const demasiadoLarga = puntoUrl === null && escrita.length > MAXIMO_DIRECCION_URL;
@@ -83,6 +102,14 @@ export default function Explorador() {
   const titulo = puntoUrl ? 'Lugar elegido en el mapa' : informe ? tituloDeDireccion(informe.direccion) : direccion;
   usePantalla(hayConsulta ? (puntoUrl ? 'Informe de un lugar del mapa' : titulo) : NOMBRE_DEL_SITIO);
 
+  // Otro lugar: se vuelve a empezar con lo que se había marcado de la zona anterior y la hoja vuelve a asomarse.
+  const claveDelLugar = puntoUrl ? `${puntoUrl.lat},${puntoUrl.lon}` : direccion;
+  useEffect(() => {
+    setEnfocado(null);
+    setCategoriaAbierta(null);
+    setHojaAbierta(false);
+  }, [claveDelLugar]);
+
   function buscarDireccion(texto: string): void {
     setAviso(null);
     setOrigen('busqueda');
@@ -101,8 +128,21 @@ export default function Explorador() {
     setParams({ lat: String(p.lat), lon: String(p.lon), radio: String(radioElegido) });
   }
 
+  function alternarCategoria(id: IdCategoria): void {
+    setCategoriasActivas((actuales) => (actuales.includes(id) ? actuales.filter((c) => c !== id) : [...actuales, id]));
+  }
+
+  function verLugar(elegido: Lugar): void {
+    setEnfocado(elegido);
+    setCategoriaAbierta(elegido.categoria);
+    setHojaAbierta(true);
+  }
+
   const estacion = informe?.indicadores.subte.estaciones[0];
   const lugar: Punto | null = puntoUrl ?? informe?.centro ?? null;
+  const claveLeidos = lugar ? `${lugar.lat},${lugar.lon},${radioElegido}` : null;
+  const lugares = leidos.para !== null && leidos.para === claveLeidos ? leidos.lista : null;
+  const cuenta = lugares ? contarPorCategoria(lugares) : null;
   const descripcion = useMemo(
     () =>
       `Mapa de la Ciudad de Buenos Aires${
@@ -118,32 +158,9 @@ export default function Explorador() {
     <main
       id="contenido"
       tabIndex={-1}
-      className="grid focus:outline-none lg:h-[calc(100svh-4.3rem)] lg:grid-cols-[minmax(24rem,30rem)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)]"
+      className="relative h-svh overflow-hidden bg-hundido focus:outline-none [--margen-controles:10.5rem] lg:[--margen-controles:0px]"
     >
-      <section aria-labelledby="buscar" className="flex flex-col gap-3 border-b border-borde bg-superficie p-4 lg:col-start-1 lg:row-start-1">
-        {hayConsulta ? (
-          <p id="buscar" className="m-0 text-sm font-semibold text-atenuado">
-            {NOMBRE_DEL_SITIO}
-          </p>
-        ) : (
-          <h1 id="buscar" className="m-0 text-2xl font-semibold tracking-tight text-tinta sm:text-3xl">
-            {NOMBRE_DEL_SITIO}
-          </h1>
-        )}
-        <CampoDireccion valorInicial={direccion} onEnviar={buscarDireccion} />
-        {aviso && (
-          <p role="status" className="m-0 rounded-control border border-borde-ui bg-hundido px-3 py-2 text-sm text-tinta">
-            {aviso}
-          </p>
-        )}
-        {hayConsulta && (
-          <a href="#informe" className="text-sm font-semibold lg:hidden">
-            Ir al informe ↓
-          </a>
-        )}
-      </section>
-
-      <div className="relative h-[60svh] min-h-80 border-b border-borde lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-auto lg:border-b-0 lg:border-l">
+      <div className="absolute inset-0">
         <MapaCargable
           punto={lugar}
           radioMetros={radioElegido}
@@ -151,64 +168,161 @@ export default function Explorador() {
           tema={tema}
           origen={origen}
           onElegir={elegirPunto}
+          categoriasActivas={categoriasActivas}
+          onLugares={(lista, para) => setLeidos({ para, lista })}
+          onVerLugar={verLugar}
+          enfocado={enfocado}
+          onMover={setCentroDeLaVista}
           descripcion={descripcion}
         />
       </div>
 
-      <section id="informe" aria-label="Informe" className="flex flex-col gap-6 p-4 lg:col-start-1 lg:row-start-2 lg:overflow-y-auto">
-        {/* Región en vivo que ya existe cuando llega el informe: así el cambio se anuncia a lectores de pantalla. */}
-        <p aria-live="polite" className="sr-only">
-          {estado === 'listo' && informe && hayConsulta ? `Informe listo para ${titulo}` : ''}
-        </p>
-
-        {enlaceInvalido && (
-          <div role="alert" className="rounded-tarjeta border border-borde-ui bg-superficie p-4 text-base text-tinta">
-            El enlace tiene un lugar que no es válido. Buscá una dirección o tocá el mapa.
+      {/* Todo lo que flota sobre el mapa. El contenedor no recibe clics (el mapa sí); cada pieza, sí. */}
+      <div className="pointer-events-none absolute inset-0 z-10 grid grid-cols-1 content-start gap-2 p-3 lg:grid-cols-[26rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)]">
+        <section
+          aria-labelledby="buscar"
+          className="pointer-events-auto flex flex-col gap-2 rounded-panel bg-superficie p-3 shadow-flotante lg:col-start-1 lg:row-start-1"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <img src="/favicon.svg" alt="" width="28" height="28" className="shrink-0" />
+              {hayConsulta ? (
+                <p id="buscar" className="m-0 truncate text-base font-semibold text-tinta">
+                  {NOMBRE_DEL_SITIO}
+                </p>
+              ) : (
+                <h1 id="buscar" className="m-0 truncate text-lg font-semibold tracking-tight text-tinta">
+                  {NOMBRE_DEL_SITIO}
+                </h1>
+              )}
+            </div>
+            <SelectorDeTema compacto />
           </div>
-        )}
+          <CampoDireccion valorInicial={direccion} onEnviar={buscarDireccion} />
+          {aviso && (
+            <p role="status" className="m-0 rounded-control border border-borde-ui bg-hundido px-3 py-2 text-sm text-tinta">
+              {aviso}
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={centroDeLaVista === null}
+            onClick={() => centroDeLaVista && elegirPunto(centroDeLaVista)}
+            className="inline-flex min-h-11 items-center gap-2 self-start rounded-full px-3 text-sm font-semibold text-acento hover:bg-acento-suave disabled:opacity-60"
+          >
+            <IconoMira />
+            Elegir el centro del mapa
+          </button>
+        </section>
 
-        {demasiadoLarga && <EstadoError error={new ErrorDeApi('PARAMETRO_INVALIDO')} onReintentar={() => undefined} />}
+        <div className="pointer-events-auto -mx-3 min-w-0 self-start lg:col-start-2 lg:row-start-1 lg:mx-0">
+          <ChipsDeCategorias activas={categoriasActivas} onAlternar={alternarCategoria} cuenta={cuenta} />
+        </div>
 
-        {!hayConsulta && !demasiadoLarga && <Introduccion />}
+        <section
+          id="informe"
+          aria-label="Informe"
+          className={`pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col overflow-hidden rounded-t-panel bg-superficie shadow-flotante @container lg:static lg:col-start-1 lg:row-start-2 lg:h-auto lg:max-h-full lg:self-start lg:overflow-y-auto lg:rounded-panel ${
+            hojaAbierta ? 'max-h-[82svh] overflow-y-auto' : 'h-[10.5rem]'
+          }`}
+        >
+          <button
+            type="button"
+            aria-expanded={hojaAbierta}
+            aria-controls="contenido-del-informe"
+            onClick={() => setHojaAbierta((a) => !a)}
+            className="sticky top-0 z-10 flex min-h-11 w-full shrink-0 items-center justify-center bg-superficie lg:hidden"
+          >
+            <span aria-hidden="true" className="h-1.5 w-10 rounded-full bg-borde-ui" />
+            <span className="sr-only">{hojaAbierta ? 'Achicar el informe' : 'Ampliar el informe'}</span>
+          </button>
 
-        {hayConsulta && (
-          <>
-            <header className="flex flex-col gap-1">
-              <p className="m-0 text-sm font-medium text-atenuado">{puntoUrl ? 'Informe de un lugar del mapa' : 'Informe de la dirección'}</p>
-              <h1 className="m-0 text-2xl font-semibold tracking-tight text-tinta" title={informe?.direccion}>
-                {titulo}
-              </h1>
-              <p className="m-0 text-base text-atenuado">
-                {puntoUrl ? `${coordenadasEnTexto(puntoUrl)} · ` : ''}Radio de {radioElegido} metros
-                {informe ? ` · hechos y reclamos de ${anio(informe.ventana.desde)}` : ''}
-              </p>
-            </header>
+          <div id="contenido-del-informe" className="flex flex-col gap-5 px-4 pb-5 pt-1 lg:p-4">
+            {/* Región en vivo que ya existe cuando llega el informe: así el cambio se anuncia a lectores de pantalla. */}
+            <p aria-live="polite" className="sr-only">
+              {estado === 'listo' && informe && hayConsulta ? `Informe listo para ${titulo}` : ''}
+            </p>
 
-            <SelectorRadio valor={radioElegido} onCambiar={setRadioElegido} />
-
-            {estado === 'error' && error && <EstadoError error={error} onReintentar={reintentar} />}
-            {cargando && !informe && <EstadoCargando lento={lento} />}
-            {cargando && informe && lento && (
-              <p role="status" className="m-0 text-sm text-atenuado">
-                El servidor está despertando, puede tardar un poco más…
-              </p>
-            )}
-
-            {informe && estado !== 'error' && (
-              <div aria-busy={pendiente} className={`flex flex-col gap-6 transition-opacity ${pendiente ? 'opacity-60' : ''}`}>
-                <ListaDeAdvertencias codigos={informe.advertencias} />
-                <Tarjetas informe={informe} />
-                <p className="m-0 text-xs text-atenuado">{informe.atribucion}</p>
+            {enlaceInvalido && (
+              <div role="alert" className="rounded-tarjeta border border-borde-ui bg-superficie p-4 text-base text-tinta">
+                El enlace tiene un lugar que no es válido. Buscá una dirección o tocá el mapa.
               </div>
             )}
 
-            <Link to="/" className="self-start text-sm font-semibold">
-              Volver a ver toda la Ciudad
-            </Link>
-          </>
-        )}
-      </section>
+            {demasiadoLarga && <EstadoError error={new ErrorDeApi('PARAMETRO_INVALIDO')} onReintentar={() => undefined} />}
+
+            {!hayConsulta && !demasiadoLarga && !enlaceInvalido && <Introduccion />}
+
+            {hayConsulta && (
+              <>
+                <header className="flex flex-col gap-1">
+                  <p className="m-0 text-sm font-medium text-atenuado">{puntoUrl ? 'Informe de un lugar del mapa' : 'Informe de la dirección'}</p>
+                  <h1 className="m-0 text-2xl font-semibold tracking-tight text-tinta" title={informe?.direccion}>
+                    {titulo}
+                  </h1>
+                  <p className="m-0 text-base text-atenuado">
+                    {puntoUrl ? `${coordenadasEnTexto(puntoUrl)} · ` : ''}Radio de {radioElegido} metros
+                    {informe ? ` · hechos y reclamos de ${anio(informe.ventana.desde)}` : ''}
+                  </p>
+                  {informe && estado !== 'error' && <Resumen informe={informe} />}
+                </header>
+
+                <SelectorRadio valor={radioElegido} onCambiar={setRadioElegido} />
+
+                {estado === 'error' && error && <EstadoError error={error} onReintentar={reintentar} />}
+                {cargando && !informe && <EstadoCargando lento={lento} />}
+                {cargando && informe && lento && (
+                  <p role="status" className="m-0 text-sm text-atenuado">
+                    El servidor está despertando, puede tardar un poco más…
+                  </p>
+                )}
+
+                <QueHayAlrededor
+                  lugares={lugares}
+                  radioMetros={radioElegido}
+                  abierta={categoriaAbierta}
+                  onAbrir={setCategoriaAbierta}
+                  enfocado={enfocado}
+                  onEnfocar={setEnfocado}
+                />
+
+                {informe && estado !== 'error' && (
+                  <div aria-busy={pendiente} className={`flex flex-col gap-5 transition-opacity ${pendiente ? 'opacity-60' : ''}`}>
+                    <ListaDeAdvertencias codigos={informe.advertencias} />
+                    <Tarjetas informe={informe} />
+                    <p className="m-0 text-xs text-atenuado">{informe.atribucion}</p>
+                  </div>
+                )}
+
+                <Link to="/" className="self-start text-sm font-semibold">
+                  Volver a ver toda la Ciudad
+                </Link>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
     </main>
+  );
+}
+
+/** Tres cifras para ver de un vistazo, también con la hoja cerrada en el teléfono. Son los mismos números de las tarjetas. */
+function Resumen({ informe }: { informe: Informe }) {
+  const { delitos, ruido, subte } = informe.indicadores;
+  const estacion = subte.estaciones[0];
+  const datos = [
+    `${formatoNumero(delitos.conteo.total)} hechos`,
+    `${formatoNumero(ruido.conteo.total)} reclamos por ruido`,
+    estacion ? `Subte a ${formatoNumero(Math.round(estacion.distanciaMetros))} m` : null,
+  ].filter((d): d is string => d !== null);
+  return (
+    <ul aria-label="Resumen" className="m-0 mt-1 flex list-none flex-wrap gap-1.5 p-0">
+      {datos.map((d) => (
+        <li key={d} className="rounded-full bg-acento-suave px-2.5 py-1 text-sm font-semibold text-tinta">
+          {d}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -216,10 +330,10 @@ function Introduccion() {
   return (
     <>
       <section className="flex flex-col gap-3">
-        <p className="m-0 text-lg text-atenuado">
+        <p className="m-0 text-base text-atenuado">
           Antes de alquilar o comprar en la Ciudad de Buenos Aires, tocá el mapa o buscá una dirección y mirá en un solo informe los
-          delitos registrados, los reclamos por ruido, las zonas de anegamiento y el subte más cercano. Cada número trae su fuente y sus
-          límites.
+          delitos registrados, los reclamos por ruido, las zonas de anegamiento y el subte más cercano, y qué comercios hay alrededor.
+          Cada número trae su fuente y sus límites.
         </p>
         <p className="m-0 text-base text-tinta">
           Son <strong>conteos de datos abiertos</strong>. No son una calificación de seguridad ni de la calidad de una zona.

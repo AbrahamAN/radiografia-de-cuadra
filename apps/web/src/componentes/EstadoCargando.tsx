@@ -9,7 +9,7 @@ export function EstadoCargando({ lento = false }: { lento?: boolean }) {
       <p role="status" aria-live="polite" className="m-0 font-medium text-tinta">
         {lento ? 'El servidor está despertando, puede tardar un poco más…' : 'Buscando el informe…'}
       </p>
-      <div className="grid gap-4 md:grid-cols-2" aria-hidden="true">
+      <div className="grid gap-4 @2xl:grid-cols-2" aria-hidden="true">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex flex-col gap-3 rounded-tarjeta border border-borde bg-superficie p-5">
             <Esqueleto ancho="w-1/2" />

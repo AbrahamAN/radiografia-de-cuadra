@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { MINIMO, PARES, TOKENS, type NombreDeToken } from '../src/estilos/tokens';
+import { CATEGORIA_TOKENS, FONDO_DEL_MAPA, MINIMO, PARES, TOKENS, type NombreDeToken } from '../src/estilos/tokens';
+import { CATEGORIAS } from '../src/lib/categorias';
 import { hexARgb, relacionDeContraste } from '../src/lib/contraste';
 
 const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../src/estilos/tokens.css'), 'utf8');
@@ -75,6 +76,33 @@ describe('tokens.ts y tokens.css dicen lo mismo', () => {
         const dominante = r > g + 40 && r > b + 40 ? 'rojo' : g > r + 40 && g > b + 40 ? 'verde' : null;
         expect(dominante, `${tema}.${nombre} ${hex}`).toBeNull();
       }
+    }
+  });
+});
+
+describe.each(['claro', 'oscuro'] as const)('colores de las categorías del mapa, tema %s', (tema) => {
+  const { 'sobre-cat': sobre, ...colores } = CATEGORIA_TOKENS[tema];
+
+  it.each(Object.entries(colores))('%s: el pictograma se lee sobre el pin (3:1) y el pin se ve sobre el mapa (3:1)', (nombre, hex) => {
+    const pictograma = relacionDeContraste(sobre, hex);
+    const contraElMapa = relacionDeContraste(hex, FONDO_DEL_MAPA[tema]);
+    expect(pictograma, `${nombre} pictograma ${pictograma.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    expect(contraElMapa, `${nombre} sobre el mapa ${contraElMapa.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+  });
+
+  it('coinciden con tokens.css, y cada categoría de la web tiene su color', () => {
+    const bloque = tema === 'claro' ? variablesDe(":root,\n[data-tema='claro']") : variablesDe("[data-tema='oscuro'] {\n  color-scheme: dark");
+    for (const [nombre, hex] of Object.entries(colores)) expect(bloque[`cat-${nombre}`], nombre).toBe(hex);
+    expect(bloque['sobre-cat']).toBe(sobre);
+    for (const c of CATEGORIAS) expect(colores[c.variable.replace('--cat-', '')], c.id).toBeDefined();
+  });
+});
+
+describe('categorías del mapa: ningún color solo alcanza', () => {
+  it('los trece colores de cada tema son distintos entre sí', () => {
+    for (const tema of ['claro', 'oscuro'] as const) {
+      const { 'sobre-cat': _s, ...colores } = CATEGORIA_TOKENS[tema];
+      expect(new Set(Object.values(colores)).size).toBe(Object.keys(colores).length);
     }
   });
 });

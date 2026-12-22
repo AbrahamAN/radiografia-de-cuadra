@@ -227,3 +227,42 @@ Un revisor que no escribió el código encontró 3 defectos de gravedad alta, 7 
 - Unitarias: el mapa contra un doble de MapLibre (clic, arrastre, botón, cámara según el origen, el marcador y la estación se mueven sin recrear nada, el tema recrea conservando la vista), el contorno de la Ciudad con puntos reales, el parser de `lat` y `lon` de la URL (`1e1`, vacíos y `NaN` se rechazan), y las pantallas con un doble del mapa que expone sus props.
 - e2e (`e2e/explorar.spec.ts`, 11 pruebas): MapLibre **real** con un estilo local mínimo (no depende de ningún servicio externo, y por eso no es frágil en el CI): clic dentro y fuera de la Ciudad, arrastre del marcador, el botón con el teclado, enlaces con un lugar y atrás, enlaces viejos, teléfono y pantalla ancha. Se corrieron cinco veces seguidas sin fallar.
 - Dos defectos que encontraron los e2e y no los unitarios: MapLibre le pone `position: relative` a su contenedor y pisaba el `absolute` de Tailwind (el mapa quedaba con 300 px de alto), y el botón del mapa quedaba tapado por la atribución en un teléfono.
+
+## Rediseño estilo mapa de uso diario + comercios alrededor (v6, 2026-12-22)
+
+**Qué se pidió.** Que la web se parezca más a la experiencia de un mapa de uso diario y que, al tocar el mapa o elegir una zona, aparezcan iconos con lo que hay alrededor: subte, carnicerías y otros comercios importantes.
+
+**Cómo quedó.**
+
+| Pieza | Qué es |
+|---|---|
+| El mapa | Ocupa toda la ventana. Todo lo demás flota encima, con paneles redondeados y sombra. |
+| Buscador flotante | Marca, campo de dirección en forma de píldora con lupa, botón de tema (un ícono) y «Elegir el centro del mapa». |
+| Chips de categorías | Una fila de botones que se prenden y apagan (`aria-pressed`), con el pictograma y el color de cada categoría y, cuando se sabe, cuántos hay. |
+| Panel del informe | En pantalla ancha, una columna a la izquierda debajo del buscador (con su propio scroll). En un teléfono, una **hoja que se asoma desde abajo**: cerrada deja ver el título, el radio y tres cifras de resumen; el asa de arriba la abre y la cierra. |
+| «Qué hay a menos de N m» | Una fila por categoría con cuántos hay y a cuánto está el más cercano; al abrirla, los más cercanos con nombre y distancia. Tocar uno lo marca en el mapa con un aro. |
+| Pines del mapa | Un círculo de color con el pictograma de la categoría, dibujado con un canvas y agregado con `map.addImage`; los nombres aparecen con zoom de calle. Tocar un pin abre su categoría en la lista (y **no** elige un lugar nuevo). |
+
+**De dónde salen los comercios (verificado).** De la capa `poi` de los mapas vectoriales de OpenFreeMap, que son datos de **OpenStreetMap** (licencia ODbL; la atribución ya está en el mapa y en la lista). No hay ningún servicio nuevo ni consulta a la API: el mapa ya descargó esas teselas, y `querySourceFeatures` las lee en el navegador. Se comprobó con las teselas reales de Buenos Aires (3.783 puntos en una zona de ~900 m del Obelisco, con duplicados) que las claves `clase/subclase` existen: `butcher/butcher`, `grocery/supermarket`, `grocery/greengrocer`, `bakery/bakery`, `pharmacy/pharmacy`, `bar/bar`, `bar/nightclub`, `cafe/cafe`, `restaurant/restaurant`, `hospital/hospital`, `school/school`, `bank/bank`, `atm/atm`, `park/park`, `railway/subway`, entre otras. Una muestra real (800 m alrededor del Obelisco) está en `apps/web/test/fixtures/poi-obelisco.json` y los tests la usan.
+
+**Límites, dichos en la web.**
+
+- **No son datos oficiales y pueden estar incompletos.** En pleno centro hay solo 6 carnicerías cargadas en el mapa: seguro faltan. La lista lo aclara en cada informe («puede faltar alguno o estar desactualizado. No son datos oficiales ni un listado completo»). Esto es distinto del resto del informe, cuyos números sí vienen de BA Data.
+- **Solo con zoom de barrio.** Las teselas de zoom bajo traen los comercios filtrados por importancia. Con el mapa alejado de 14 niveles la lista **no muestra un resultado parcial**: pide acercar el mapa (`ZOOM_MINIMO_DE_LUGARES = 14`).
+- **Subte.** La estación «más cercana» del informe sale del dataset oficial de BA Data y es la que dice la tarjeta «Subte más cercano». Los pines de subte son las estaciones de OpenStreetMap; si coinciden con la oficial (a menos de 150 m) no se repiten. Las dos fuentes no siempre coinciden: en Av. Corrientes 1234 la tarjeta dice 275 m (Tribunales) y OpenStreetMap tiene una estación de la línea B a 262 m. Es un desacuerdo entre fuentes, no un error de la web, y no se resolvió eligiendo una.
+- **Sin nombre.** Muchos comercios de OpenStreetMap no tienen nombre cargado: se listan como «Farmacia sin nombre cargado».
+
+**Categorías (13).** Subte, supermercados, carnicerías, verdulerías, panaderías, farmacias (prendidas al abrir); kioscos y almacenes, bares y boliches, cafés y restaurantes, salud, escuelas y universidades, bancos y cajeros, plazas y parques (apagadas: son muy numerosas y taparían el mapa). Cada una tiene un color y un pictograma propios: el color nunca es lo único que dice qué es. Los colores (`--cat-*`) distinguen, no califican; cada par color/pictograma y color/fondo del mapa se mide (3:1) en los dos temas.
+
+**Decisiones.**
+
+1. **Nada se lee dos veces.** El mapa solo vuelve a leer los comercios si cambió el resultado (firma por ids): el evento `idle` llega después de cada dibujo y sin esa guarda se entraría en un bucle. Lo prueba un test.
+2. **Lo viejo no se muestra.** El mapa avisa los comercios junto con el lugar y radio para los que los leyó; si ya no coinciden con los actuales (se cambió el radio o el lugar), la lista los descarta.
+3. **La cámara encuadra solo lo que queda libre.** Los paneles flotan sobre el mapa y tapaban la mitad del círculo: `margenesLibres()` le dice a `fitBounds` y `easeTo` cuánto tapan el buscador y el informe (columna de la izquierda en pantalla ancha; buscador arriba y hoja abajo en un teléfono). «Elegir el centro del mapa» elige el centro de lo que se ve, no el del lienzo.
+4. **El botón «Elegir el centro del mapa» salió del mapa** y está en el buscador: la mira del centro ya no tiene sentido con el mapa a pantalla completa, y el botón queda cerca del campo para quien usa teclado.
+5. **El asa de la hoja mide 44 px** (como todo control táctil del proyecto) y la hoja se cierra sola al elegir otro lugar.
+6. **Las tarjetas se acomodan según el ancho de su panel** (consultas de contenedor `@2xl`), no de la ventana: el panel es angosto aunque la ventana sea ancha.
+7. **Sin cabecera en la pantalla del mapa:** la marca está en el buscador. El catálogo y el 404 conservan la cabecera.
+
+**Pruebas nuevas.** Unitarias: la extracción de comercios con la muestra real (deduplicación, radio, orden, estación oficial, nombres con caracteres de control), las categorías, los 26 pares de contraste de los colores, el mapa contra un doble (imágenes, filtros, lectura, no repetir, pin contra clic, aro del lugar elegido, márgenes), y las pantallas (chips, lista, hoja, botón del centro). e2e: con las teselas reales, la lista se llena en pleno centro, los chips traen su cuenta, apagar una categoría, marcar un comercio con su aro, y al alejar el mapa pide acercarlo. Dos defectos que encontraron los e2e y no los unitarios: el texto oculto de los chips (`sr-only` es `position: absolute`) se salía de su contenedor con scroll y agrandaba la página en 320 px; y el panel del catálogo crecía hasta el ancho de la fila de chips.
+

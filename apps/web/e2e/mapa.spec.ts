@@ -20,7 +20,7 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
 
       const mapa = page.getByRole('region', { name: /Mapa de la Ciudad/ });
       await expect(mapa.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
-      await expect(mapa.locator('[aria-label="La dirección"]')).toBeVisible();
+      await expect(mapa.locator('[aria-label="El lugar elegido"]')).toBeVisible();
       await expect(mapa.locator('[aria-label^="Estación"]')).toBeVisible();
 
       // Llegaron tiles vectoriales de Buenos Aires.
@@ -112,5 +112,49 @@ test.describe('mapa (red real: OpenFreeMap)', () => {
     await page.goto('/?direccion=Av.+Corrientes+1234');
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Subte más cercano' })).toBeVisible();
+  });
+
+  test('qué hay alrededor, con las teselas reales: la lista, los chips con su cuenta, apagar una categoría y marcar un comercio', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errores = vigilarConsola(page);
+    await simularApi(page);
+    await page.goto('/?direccion=Av.+Corrientes+1234');
+    await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
+
+    // Cuando llegan las teselas del barrio el mapa lee los comercios y la lista se llena (en pleno centro hay de sobra).
+    const seccion = page.getByRole('region', { name: 'Qué hay a menos de 300 m' });
+    await expect(seccion.getByRole('button', { name: /Farmacias/ })).toBeVisible({ timeout: 45_000 });
+    await expect(seccion.getByRole('button', { name: /Supermercados/ })).toBeVisible();
+    await expect(seccion).toContainText('OpenStreetMap');
+
+    // Los chips traen la cuenta, y apagar uno no vuelve a pedir nada ni deja el mapa en blanco.
+    const chip = page.getByRole('group', { name: 'Qué mostrar en el mapa' }).getByRole('button', { name: /^Farmacias/ });
+    await expect(chip).toHaveAccessibleName(/^Farmacias\s*,\s*\d+$/);
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'false');
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+
+    // Abrir una categoría y tocar un comercio lo marca en el mapa con un aro con su nombre.
+    await seccion.getByRole('button', { name: /Farmacias/ }).click();
+    const primero = seccion.locator('ul ul button').first();
+    const nombre = await primero.locator('span').first().textContent();
+    await primero.click();
+    await expect(primero).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(`[aria-label="Lugar seleccionado: ${nombre}"]`)).toBeVisible();
+
+    expect(errores.filter((e) => !/Failed to load resource/.test(e))).toEqual([]);
+  });
+
+  test('con el mapa alejado no muestra una lista parcial: pide acercarlo', async ({ page }) => {
+    test.setTimeout(90_000);
+    await simularApi(page);
+    await page.goto('/?direccion=Av.+Corrientes+1234');
+    const seccion = page.getByRole('region', { name: 'Qué hay a menos de 300 m' });
+    await expect(seccion.getByRole('button', { name: /Farmacias/ })).toBeVisible({ timeout: 45_000 });
+    // Se aleja con el botón de zoom hasta bajar de los 14 niveles.
+    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: /Alejar|Zoom out/ }).click();
+    await expect(seccion.getByText(/Acercá el mapa para ver/)).toBeVisible({ timeout: 15_000 });
+    await expect(seccion.getByRole('button', { name: /Farmacias/ })).toHaveCount(0);
   });
 });

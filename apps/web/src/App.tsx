@@ -29,6 +29,7 @@ function DesdeInforme() {
 }
 
 export default function App() {
+  const enElMapa = useLocation().pathname === '/';
   return (
     <div className="flex min-h-screen flex-col">
       <a
@@ -37,6 +38,8 @@ export default function App() {
       >
         Saltar al contenido
       </a>
+      {/* En el mapa la marca vive en el buscador flotante: ahí no hay cabecera. */}
+      {enElMapa ? null : (
       <header className="border-b border-borde bg-superficie">
         <div className="flex items-center justify-between gap-4 px-4 py-3">
           <Link to="/" className="inline-flex min-h-11 items-center gap-2 font-semibold text-tinta no-underline">
@@ -46,6 +49,7 @@ export default function App() {
           <SelectorDeTema />
         </div>
       </header>
+      )}
       <div className="flex-1">
         {/* Si falla la descarga de una pantalla (red mala, o un deploy nuevo que dejó sin archivo al hash viejo), no queda en blanco. */}
         <LimiteDeErrores

@@ -32,7 +32,7 @@ test.describe('explorar la Ciudad con el mapa', () => {
     await page.goto('/');
     await esperarMapa(page);
     await expect(page.getByRole('region', { name: /Mapa de la Ciudad de Buenos Aires\./ })).toBeVisible();
-    await expect(page.getByText('Tocá el mapa para ver el informe de ese lugar.')).toBeVisible();
+    await expect(page.getByText(/tocá el mapa o buscá una dirección/)).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'Radiografía de la cuadra' })).toBeVisible();
     await expect(page.getByLabel(/Dirección en la Ciudad/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Elegir el centro del mapa' })).toBeVisible();
@@ -47,8 +47,8 @@ test.describe('explorar la Ciudad con el mapa', () => {
     await expect(page).toHaveURL(/\/\?lat=-34\.\d+&lon=-58\.\d+&radio=300/);
     await expect(page.getByRole('heading', { level: 1, name: 'Lugar elegido en el mapa' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
-    await expect(page.locator('[aria-label="La dirección"]')).toBeVisible();
-    await expect(page.getByText('Tocá el mapa para ver el informe de ese lugar.')).toHaveCount(0);
+    await expect(page.locator('[aria-label="El lugar elegido"]')).toBeVisible();
+    await expect(page.getByText(/tocá el mapa o buscá una dirección/)).toHaveCount(0);
     expect(pedidos).toHaveLength(1);
     expect(pedidos[0]).toMatch(/^\?lat=-34\.\d+&lon=-58\.\d+&radio=300$/);
     expect(pedidos[0]).not.toContain('direccion');
@@ -57,7 +57,7 @@ test.describe('explorar la Ciudad con el mapa', () => {
   test('tocar fuera de la Ciudad avisa y no pide nada (no se gasta el límite de uso)', async ({ page }) => {
     const pedidos = await simularApi(page);
     await page.goto('/');
-    await clic(page, 0.03, 0.3); // el borde oeste del mapa está al otro lado de la General Paz (arriba a la izquierda están los controles)
+    await clic(page, 0.96, 0.3); // el borde este del mapa es el Río de la Plata (el oeste lo tapa el panel del buscador)
     await expect(page.getByRole('status').filter({ hasText: 'fuera de la Ciudad' })).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
     expect(pedidos).toHaveLength(0);
@@ -85,7 +85,7 @@ test.describe('explorar la Ciudad con el mapa', () => {
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
     const antes = new URL(page.url()).searchParams.get('lat');
 
-    const marcador = page.locator('[aria-label="La dirección"]');
+    const marcador = page.locator('[aria-label="El lugar elegido"]');
     // El mapa se acerca al elegir (zoom de barrio): hay que esperar a que termine antes de agarrar el marcador.
     await page.waitForTimeout(800);
     const caja = (await marcador.boundingBox())!;
@@ -109,7 +109,7 @@ test.describe('explorar la Ciudad con el mapa', () => {
     await page.getByLabel(/Dirección en la Ciudad/).fill('Av. Corrientes 1234');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
-    await expect(page.locator('[aria-label="La dirección"]')).toBeVisible();
+    await expect(page.locator('[aria-label="El lugar elegido"]')).toBeVisible();
     await expect(page.locator('[aria-label^="Estación"]')).toBeVisible();
 
     await page.getByRole('radio', { name: '450 m' }).click();
@@ -119,11 +119,22 @@ test.describe('explorar la Ciudad con el mapa', () => {
     expect(pedidos.at(-1)).toContain('radio=450');
   });
 
+  test('al buscar una dirección el marcador queda en el área libre, no detrás del panel', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await simularApi(page);
+    await page.goto('/?direccion=Av.+Corrientes+1234');
+    const marcador = page.locator('[aria-label="El lugar elegido"]');
+    await expect(marcador).toBeVisible();
+    await page.waitForTimeout(1_000); // termina la animación del encuadre
+    const caja = (await marcador.boundingBox())!;
+    expect(caja.x).toBeGreaterThan(456); // a la derecha de la columna del buscador y el informe (26 rem + márgenes)
+  });
+
   test('un enlace con un lugar abre el mapa ya con el marcador, y atrás vuelve al lugar anterior', async ({ page }) => {
     await simularApi(page);
     await page.goto('/?lat=-34.60371&lon=-58.38156&radio=200');
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
-    await expect(page.locator('[aria-label="La dirección"]')).toBeVisible();
+    await expect(page.locator('[aria-label="El lugar elegido"]')).toBeVisible();
     await expect(page.getByText(/-34\.60371, -58\.38156 · Radio de 200 metros/)).toBeVisible();
     await expect(page.getByRole('radio', { name: '200 m' })).toBeChecked();
 
@@ -144,36 +155,41 @@ test.describe('explorar la Ciudad con el mapa', () => {
   test('"Volver a ver toda la Ciudad" saca el marcador y vuelve a la vista inicial', async ({ page }) => {
     await simularApi(page);
     await page.goto('/?direccion=Av.+Corrientes+1234');
-    await expect(page.locator('[aria-label="La dirección"]')).toBeVisible();
+    await expect(page.locator('[aria-label="El lugar elegido"]')).toBeVisible();
     await page.getByRole('link', { name: 'Volver a ver toda la Ciudad' }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator('[aria-label="La dirección"]')).toHaveCount(0);
-    await expect(page.getByText('Tocá el mapa para ver el informe de ese lugar.')).toBeVisible();
+    await expect(page.locator('[aria-label="El lugar elegido"]')).toHaveCount(0);
+    await expect(page.getByText(/tocá el mapa o buscá una dirección/)).toBeVisible();
   });
 
-  test('en un teléfono el mapa va arriba, el informe abajo y no hay scroll horizontal', async ({ page }) => {
+  test('en un teléfono el mapa ocupa toda la pantalla, el informe es una hoja desde abajo y no hay scroll horizontal', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await simularApi(page);
     await page.goto('/');
     const c = await esperarMapa(page);
     expect(c.width).toBeGreaterThanOrEqual(380);
-    expect(c.height).toBeGreaterThan(300);
+    expect(c.height).toBeGreaterThanOrEqual(800);
     await clic(page, 0.5, 0.5);
-    await expect(page.getByRole('link', { name: 'Ir al informe ↓' })).toBeVisible();
+    // El informe es una hoja que se asoma desde abajo: cerrada deja ver el título y el resumen; con el asa se abre.
+    const asa = page.getByRole('button', { name: 'Ampliar el informe' });
+    await expect(asa).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Resumen' })).toBeInViewport();
+    await asa.click();
+    await expect(page.getByRole('button', { name: 'Achicar el informe' })).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
     const { scroll, ancho } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, ancho: document.documentElement.clientWidth }));
     expect(scroll).toBeLessThanOrEqual(ancho);
   });
 
-  test('en una pantalla ancha, el buscador y el informe van a la izquierda y el mapa ocupa el resto', async ({ page }) => {
+  test('en una pantalla ancha, el buscador y el informe flotan a la izquierda y el mapa ocupa toda la ventana', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await simularApi(page);
     await page.goto('/?direccion=Av.+Corrientes+1234');
     const c = await esperarMapa(page);
     const buscador = (await page.getByLabel(/Dirección en la Ciudad/).boundingBox())!;
-    expect(buscador.x + buscador.width).toBeLessThan(c.x + 1);
-    expect(c.width).toBeGreaterThan(700);
-    // El mapa llena el alto de la ventana (menos la cabecera): no hay que bajar para verlo entero.
-    expect(c.height).toBeGreaterThan(650);
+    expect(buscador.x + buscador.width).toBeLessThan(430); // el panel mide 26 rem
+    // Como en los mapas de uso diario: el mapa es toda la ventana y el buscador y el informe están encima.
+    expect(c.width).toBeGreaterThanOrEqual(1270);
+    expect(c.height).toBeGreaterThanOrEqual(790);
   });
 });

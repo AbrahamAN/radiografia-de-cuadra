@@ -65,3 +65,12 @@ export const PARES: readonly { primero: NombreDeToken; sobre: NombreDeToken; tip
 ];
 
 export const MINIMO: Record<TipoDePar, number> = { texto: 4.5, interfaz: 3 };
+
+/** Colores de las categorías del mapa (comercios y servicios). Se verifican contra el pictograma y contra el fondo del mapa. */
+export const CATEGORIA_TOKENS: Record<'claro' | 'oscuro', Record<string, string> & { 'sobre-cat': string }> = {
+  claro: { 'subte': '#1f4e8c', 'supermercado': '#b34700', 'carniceria': '#9b2c3f', 'verduleria': '#4a6a1a', 'panaderia': '#7a4fa8', 'farmacia': '#0b7a6b', 'kiosco': '#6a5a3c', 'bar': '#b0306a', 'comer': '#9a5b00', 'salud': '#b3261e', 'educacion': '#3949ab', 'banco': '#37474f', 'plaza': '#2e7d32', 'sobre-cat': '#ffffff' },
+  oscuro: { 'subte': '#7fa8e6', 'supermercado': '#ef9a5a', 'carniceria': '#e58a9a', 'verduleria': '#a8c76a', 'panaderia': '#c3a2ee', 'farmacia': '#5ccfbd', 'kiosco': '#d3bf93', 'bar': '#ee8fba', 'comer': '#e8b25e', 'salud': '#f08a82', 'educacion': '#9fa8f0', 'banco': '#a9bcc6', 'plaza': '#86c98a', 'sobre-cat': '#14110f' },
+};
+
+/** Fondo de las calles de los estilos de OpenFreeMap (positron y dark), para medir contra lo que hay detrás del pin. */
+export const FONDO_DEL_MAPA = { claro: '#f2efe9', oscuro: '#1b1b1b' } as const;

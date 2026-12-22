@@ -40,7 +40,7 @@ export function Tarjetas({ informe }: { informe: TipoInforme }) {
       .sort(([, a], [, b]) => (b ?? 0) - (a ?? 0));
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 @2xl:grid-cols-2">
       <TarjetaIndicador
         titulo="Delitos registrados"
         destacado={<NumeroPrincipal etiqueta="hechos registrados" valor={delitos.conteo.total} contexto={`dentro de ${radio} m`} />}

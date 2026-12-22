@@ -57,7 +57,7 @@ test.describe('humo contra la web publicada (API real, base real, mapa real)', (
     // Mapa real con tiles reales.
     const mapa = page.getByRole('region', { name: /Mapa de la Ciudad/ });
     await expect(mapa.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 30_000 });
-    await expect(mapa.locator('[aria-label="La dirección"]')).toBeVisible();
+    await expect(mapa.locator('[aria-label="El lugar elegido"]')).toBeVisible();
     // La atribución del estilo se completa cuando llegan los tiles: se espera a que aparezca antes de contarla.
     const control = mapa.locator('.maplibregl-ctrl-attrib');
     await expect(control).toContainText('OpenFreeMap', { timeout: 30_000 });
@@ -87,13 +87,13 @@ test.describe('humo contra la web publicada (API real, base real, mapa real)', (
     await page.goto('/');
     const lienzo = page.locator('canvas.maplibregl-canvas');
     await expect(lienzo).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText('Tocá el mapa para ver el informe de ese lugar.')).toBeVisible();
+    await expect(page.getByText(/tocá el mapa o buscá una dirección/)).toBeVisible();
     // "Elegir el centro del mapa": con la vista inicial, el centro cae dentro de la Ciudad.
     await page.getByRole('button', { name: 'Elegir el centro del mapa' }).click();
     await expect(page).toHaveURL(/\?lat=-34\.\d+&lon=-58\.\d+&radio=300/);
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible({ timeout: 45_000 });
     await expect(page.getByRole('heading', { level: 1, name: 'Lugar elegido en el mapa' })).toBeVisible();
-    await expect(page.locator('[aria-label="La dirección"]')).toBeVisible();
+    await expect(page.locator('[aria-label="El lugar elegido"]')).toBeVisible();
     expect(errores).toEqual([]);
   });
 

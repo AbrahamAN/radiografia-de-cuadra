@@ -7,6 +7,8 @@
  * - "borde decorativo" separa secciones y no cumple 3:1: nunca se usa en un control.
  * - "borde de interfaz" va en campos, botones y selectores y cumple 3:1.
  * - Sin rojo ni verde de alarma: las bandas no se califican con color.
+ * - Los colores `--cat-*` identifican categorías de comercios en el mapa (carnicería, farmacia…): distinguen, no califican.
+ *   Cada uno lleva su pictograma, así que el color nunca es lo único que dice qué es.
  */
 :root,
 [data-tema='claro'] {
@@ -22,6 +24,20 @@
   --sobre-acento: #ffffff;
   --acento-suave: #e3eef0;
   --acento-medio: #99b5bc;
+  --cat-subte: #1f4e8c;
+  --cat-supermercado: #b34700;
+  --cat-carniceria: #9b2c3f;
+  --cat-verduleria: #4a6a1a;
+  --cat-panaderia: #7a4fa8;
+  --cat-farmacia: #0b7a6b;
+  --cat-kiosco: #6a5a3c;
+  --cat-bar: #b0306a;
+  --cat-comer: #9a5b00;
+  --cat-salud: #b3261e;
+  --cat-educacion: #3949ab;
+  --cat-banco: #37474f;
+  --cat-plaza: #2e7d32;
+  --sobre-cat: #ffffff;
 }
 
 [data-tema='oscuro'] {
@@ -37,6 +53,20 @@
   --sobre-acento: #10252b;
   --acento-suave: #1f3a42;
   --acento-medio: #497884;
+  --cat-subte: #7fa8e6;
+  --cat-supermercado: #ef9a5a;
+  --cat-carniceria: #e58a9a;
+  --cat-verduleria: #a8c76a;
+  --cat-panaderia: #c3a2ee;
+  --cat-farmacia: #5ccfbd;
+  --cat-kiosco: #d3bf93;
+  --cat-bar: #ee8fba;
+  --cat-comer: #e8b25e;
+  --cat-salud: #f08a82;
+  --cat-educacion: #9fa8f0;
+  --cat-banco: #a9bcc6;
+  --cat-plaza: #86c98a;
+  --sobre-cat: #14110f;
 }
 
 /* Sin selección manual, se sigue la preferencia del sistema. */
@@ -54,6 +84,20 @@
     --sobre-acento: #10252b;
     --acento-suave: #1f3a42;
     --acento-medio: #497884;
+    --cat-subte: #7fa8e6;
+    --cat-supermercado: #ef9a5a;
+    --cat-carniceria: #e58a9a;
+    --cat-verduleria: #a8c76a;
+    --cat-panaderia: #c3a2ee;
+    --cat-farmacia: #5ccfbd;
+    --cat-kiosco: #d3bf93;
+    --cat-bar: #ee8fba;
+    --cat-comer: #e8b25e;
+    --cat-salud: #f08a82;
+    --cat-educacion: #9fa8f0;
+    --cat-banco: #a9bcc6;
+    --cat-plaza: #86c98a;
+    --sobre-cat: #14110f;
   }
 }
 
@@ -76,11 +120,28 @@
   --color-sobre-acento: var(--sobre-acento);
   --color-acento-suave: var(--acento-suave);
   --color-acento-medio: var(--acento-medio);
+  --color-cat-subte: var(--cat-subte);
+  --color-cat-supermercado: var(--cat-supermercado);
+  --color-cat-carniceria: var(--cat-carniceria);
+  --color-cat-verduleria: var(--cat-verduleria);
+  --color-cat-panaderia: var(--cat-panaderia);
+  --color-cat-farmacia: var(--cat-farmacia);
+  --color-cat-kiosco: var(--cat-kiosco);
+  --color-cat-bar: var(--cat-bar);
+  --color-cat-comer: var(--cat-comer);
+  --color-cat-salud: var(--cat-salud);
+  --color-cat-educacion: var(--cat-educacion);
+  --color-cat-banco: var(--cat-banco);
+  --color-cat-plaza: var(--cat-plaza);
+  --color-sobre-cat: var(--sobre-cat);
 
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --radius-control: 0.5rem;
   --radius-tarjeta: 0.75rem;
   --shadow-tarjeta: 0 1px 2px rgb(38 34 30 / 0.06), 0 1px 1px rgb(38 34 30 / 0.04);
+  /* Los paneles y chips que flotan sobre el mapa: más sombra, para que se despeguen de las calles. */
+  --shadow-flotante: 0 1px 3px rgb(38 34 30 / 0.25), 0 4px 14px rgb(38 34 30 / 0.18);
+  --radius-panel: 1.25rem;
 }
 
 @layer base {
@@ -118,6 +179,11 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* Los controles de zoom y la atribución del mapa quedan arriba de la hoja inferior del teléfono (la pantalla fija --margen-controles). */
+.maplibregl-ctrl-bottom-right {
+  margin-bottom: var(--margen-controles, 0px);
 }
 
 @keyframes pulso {

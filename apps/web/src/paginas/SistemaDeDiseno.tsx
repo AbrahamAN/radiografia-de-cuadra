@@ -1,5 +1,5 @@
 import { CODIGOS_ADVERTENCIA, type Informe } from '@radiografia/dominio/contrato';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import ejemploCorrientes from '@docs/ejemplos/informe-corrientes-1234.json';
 import ejemploMendoza from '@docs/ejemplos/informe-av-don-pedro-de-mendoza-1500.json';
 import { ErrorDeApi, type CodigoErrorWeb } from '../api/cliente';
@@ -7,12 +7,17 @@ import { Advertencia } from '../componentes/Advertencia';
 import { BarraComparacion } from '../componentes/BarraComparacion';
 import { Boton } from '../componentes/Boton';
 import { CampoDireccion } from '../componentes/CampoDireccion';
+import { ChipsDeCategorias } from '../componentes/ChipsDeCategorias';
 import { EstadoCargando } from '../componentes/EstadoCargando';
 import { EstadoError } from '../componentes/EstadoError';
+import { IconoCategoria } from '../componentes/Iconos';
 import { NumeroPrincipal } from '../componentes/NumeroPrincipal';
+import { QueHayAlrededor } from '../componentes/QueHayAlrededor';
 import { SelectorRadio } from '../componentes/SelectorRadio';
 import { TarjetaIndicador } from '../componentes/TarjetaIndicador';
+import { CATEGORIAS, CATEGORIAS_POR_DEFECTO, type IdCategoria } from '../lib/categorias';
 import { relacionDeContraste } from '../lib/contraste';
+import type { Lugar } from '../lib/lugares';
 import { usePantalla } from '../lib/use-pantalla';
 import { MINIMO, PARES, TOKENS, type NombreDeToken } from '../estilos/tokens';
 
@@ -24,7 +29,7 @@ function EnAmbosTemas({ children }: { children: ReactNode }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {(['claro', 'oscuro'] as const).map((tema) => (
-        <div key={tema} data-tema={tema} className="flex flex-col gap-4 rounded-tarjeta border border-borde p-4">
+        <div key={tema} data-tema={tema} className="flex min-w-0 flex-col gap-4 rounded-tarjeta border border-borde p-4">
           <p className="m-0 text-xs font-semibold uppercase tracking-wide text-atenuado">Tema {tema}</p>
           {children}
         </div>
@@ -42,6 +47,30 @@ function Seccion({ id, titulo, descripcion, children }: { id: string; titulo: st
       {descripcion && <p className="m-0 max-w-3xl text-base text-atenuado">{descripcion}</p>}
       {children}
     </section>
+  );
+}
+
+const LUGARES_DE_EJEMPLO: Lugar[] = [
+  { id: 'a', categoria: 'farmacias', nombre: 'Farmacia de ejemplo', punto: { lat: -34.6, lon: -58.38 }, distanciaMetros: 40 },
+  { id: 'b', categoria: 'farmacias', nombre: null, punto: { lat: -34.6, lon: -58.38 }, distanciaMetros: 190 },
+  { id: 'c', categoria: 'carnicerias', nombre: 'Carnicería de ejemplo', punto: { lat: -34.6, lon: -58.38 }, distanciaMetros: 120 },
+  { id: 'd', categoria: 'subte', nombre: 'Estación de ejemplo', punto: { lat: -34.6, lon: -58.38 }, distanciaMetros: 262 },
+];
+
+/** Los chips y la lista del mapa, con estado propio para poder probarlos en el catálogo. */
+function ComerciosDeEjemplo() {
+  const [activas, setActivas] = useState<IdCategoria[]>([...CATEGORIAS_POR_DEFECTO]);
+  const [abierta, setAbierta] = useState<IdCategoria | null>('farmacias');
+  const [enfocado, setEnfocado] = useState<Lugar | null>(null);
+  return (
+    <div className="flex flex-col gap-4">
+      <ChipsDeCategorias
+        activas={activas}
+        onAlternar={(id) => setActivas((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))}
+        cuenta={{ farmacias: 2, carnicerias: 1, subte: 1 }}
+      />
+      <QueHayAlrededor lugares={LUGARES_DE_EJEMPLO} radioMetros={300} abierta={abierta} onAbrir={setAbierta} enfocado={enfocado} onEnfocar={setEnfocado} />
+    </div>
   );
 }
 
@@ -163,6 +192,24 @@ export default function SistemaDeDiseno() {
             advertencias={[]}
             fuente={mendoza.indicadores.subte.fuente}
           />
+        </EnAmbosTemas>
+      </Seccion>
+
+      <Seccion
+        id="comercios"
+        titulo="Mapa: categorías de comercios"
+        descripcion="Lo que hay alrededor del lugar elegido: cada categoría tiene su color y su pictograma (el color solo no alcanza: nunca es lo único que dice qué es). Los datos son de OpenStreetMap, y la sección lo aclara donde los muestra. Cada color se mide contra el pictograma y contra el fondo del mapa (3:1)."
+      >
+        <EnAmbosTemas>
+          <ul aria-label="Pines" className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-2 p-0 sm:grid-cols-3">
+            {CATEGORIAS.map((c) => (
+              <li key={c.id} className="flex items-center gap-2 text-sm text-tinta">
+                <IconoCategoria categoria={c} />
+                {c.singular}
+              </li>
+            ))}
+          </ul>
+          <ComerciosDeEjemplo />
         </EnAmbosTemas>
       </Seccion>
 

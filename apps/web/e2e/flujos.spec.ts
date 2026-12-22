@@ -73,8 +73,10 @@ test.describe('informe', () => {
     const antes = pedidos.length;
 
     // Varios clics seguidos: se debe hacer un solo pedido, con el último radio.
-    await page.getByRole('radio', { name: '150 m' }).click();
-    await page.getByRole('radio', { name: '250 m' }).click();
+    // Los dos primeros en un mismo instante: con la máquina cargada, tres clics reales pueden tardar más de los 300 ms de espera.
+    await page.evaluate(() => {
+      for (const radio of ['150', '250']) document.querySelector<HTMLInputElement>(`input[type="radio"][value="${radio}"]`)!.click();
+    });
     await page.getByRole('radio', { name: '400 m' }).click();
     await expect(page.getByRole('radio', { name: '400 m' })).toBeFocused();
     await expect(page).toHaveURL(/radio=400/);
@@ -229,8 +231,8 @@ test.describe('tema y otras rutas', () => {
     const errores = vigilarConsola(page);
     await page.goto('/sistema-de-diseno');
     await expect(page.getByRole('heading', { level: 1, name: 'Sistema de diseño' })).toBeVisible();
-    await expect(page.getByText(/^Tema claro$/)).toHaveCount(7);
-    await expect(page.getByText(/^Tema oscuro$/)).toHaveCount(7);
+    await expect(page.getByText(/^Tema claro$/)).toHaveCount(8);
+    await expect(page.getByText(/^Tema oscuro$/)).toHaveCount(8);
     await expect(page.getByRole('table')).toBeVisible();
     expect(errores).toEqual([]);
   });

@@ -1,5 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
-import { Boton } from './Boton';
+import { IconoLupa } from './Iconos';
 
 export const MAXIMO_DIRECCION = 200;
 
@@ -33,11 +33,12 @@ export function CampoDireccion({ valorInicial = '', onEnviar, deshabilitado = fa
   }
 
   return (
-    <form onSubmit={enviar} noValidate className="flex flex-col gap-2" role="search" aria-label="Buscar una dirección">
-      <label htmlFor={idCampo} className="font-semibold">
+    <form onSubmit={enviar} noValidate className="flex flex-col gap-1" role="search" aria-label="Buscar una dirección">
+      <label htmlFor={idCampo} className="sr-only">
         Dirección en la Ciudad de Buenos Aires
       </label>
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex items-center rounded-full border border-borde-ui bg-superficie pl-4 pr-1 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-acento">
+        <IconoLupa className="h-5 w-5 shrink-0 text-atenuado" />
         <input
           id={idCampo}
           name="direccion"
@@ -46,7 +47,7 @@ export function CampoDireccion({ valorInicial = '', onEnviar, deshabilitado = fa
           maxLength={MAXIMO_DIRECCION}
           autoComplete="off"
           enterKeyHint="search"
-          placeholder="Av. Corrientes 1234"
+          placeholder="Buscar una dirección"
           aria-invalid={error !== null}
           aria-describedby={error ? idError : undefined}
           disabled={deshabilitado}
@@ -54,13 +55,19 @@ export function CampoDireccion({ valorInicial = '', onEnviar, deshabilitado = fa
             setValor(e.target.value);
             if (error) setError(null);
           }}
-          className="min-h-11 w-full flex-1 rounded-control border border-borde-ui bg-superficie px-3 py-2 text-base text-tinta placeholder:text-atenuado"
+          // El foco lo muestra el contenedor (focus-within): el campo no dibuja su propio borde dentro del pill.
+          className="min-h-11 w-full min-w-0 flex-1 border-0 bg-transparent px-3 py-2 text-base text-tinta outline-none placeholder:text-atenuado"
         />
-        <Boton type="submit" disabled={deshabilitado}>
-          Ver informe
-        </Boton>
+        <button
+          type="submit"
+          disabled={deshabilitado}
+          aria-label="Ver informe"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-acento text-sobre-acento hover:brightness-110 disabled:opacity-60"
+        >
+          <IconoLupa />
+        </button>
       </div>
-      <p id={idError} role="alert" className="min-h-6 text-sm font-medium text-tinta">
+      <p id={idError} role="alert" className="m-0 px-3 text-sm font-medium text-tinta">
         {error}
       </p>
     </form>

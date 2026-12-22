@@ -15,13 +15,45 @@ vi.mock('../src/componentes/MapaCargable', () => ({
     punto: { lat: number; lon: number } | null;
     origen: string;
     onElegir: (punto: { lat: number; lon: number }) => void;
-  }) => (
-    <div data-testid="mapa" data-radio={p.radioMetros} data-punto={p.punto ? `${p.punto.lat},${p.punto.lon}` : ''} data-origen={p.origen}>
-      {p.descripcion}
-      <button onClick={() => p.onElegir({ lat: -34.603712, lon: -58.381559 })}>clic en el obelisco</button>
-      <button onClick={() => p.onElegir({ lat: -34.9, lon: -58.4 })}>clic fuera de la Ciudad</button>
-    </div>
-  ),
+    categoriasActivas: string[];
+    onLugares: (lugares: unknown[] | null, para: string | null) => void;
+    onVerLugar: (lugar: unknown) => void;
+    onMover: (centro: { lat: number; lon: number }) => void;
+    enfocado: { nombre: string | null } | null;
+  }) => {
+    const para = p.punto ? `${p.punto.lat},${p.punto.lon},${p.radioMetros}` : null;
+    const lugarDe = (id: string, categoria: string, nombre: string | null, distanciaMetros: number) => ({
+      id,
+      categoria,
+      nombre,
+      punto: { lat: -34.6, lon: -58.38 },
+      distanciaMetros,
+    });
+    const lista = [
+      lugarDe('f1', 'farmacias', 'Farmacia Uno', 40),
+      lugarDe('f2', 'farmacias', null, 90),
+      lugarDe('c1', 'carnicerias', 'Carnicería Don Pepe', 120),
+    ];
+    return (
+      <div
+        data-testid="mapa"
+        data-radio={p.radioMetros}
+        data-punto={p.punto ? `${p.punto.lat},${p.punto.lon}` : ''}
+        data-origen={p.origen}
+        data-categorias={p.categoriasActivas.join(',')}
+        data-enfocado={p.enfocado?.nombre ?? ''}
+      >
+        {p.descripcion}
+        <button onClick={() => p.onElegir({ lat: -34.603712, lon: -58.381559 })}>clic en el obelisco</button>
+        <button onClick={() => p.onElegir({ lat: -34.9, lon: -58.4 })}>clic fuera de la Ciudad</button>
+        <button onClick={() => p.onLugares(lista, para)}>el mapa lee los comercios</button>
+        <button onClick={() => p.onLugares(lista, 'otro,lugar,300')}>el mapa lee comercios de otro lugar</button>
+        <button onClick={() => p.onLugares(null, para)}>el mapa está muy lejos</button>
+        <button onClick={() => p.onVerLugar(lista[2])}>toco el pin de la carnicería</button>
+        <button onClick={() => p.onMover({ lat: -34.62, lon: -58.45 })}>el mapa se movió</button>
+      </div>
+    );
+  },
 }));
 
 function Ubicacion() {
@@ -124,6 +156,142 @@ describe('Pantalla inicial', () => {
   });
 });
 
+describe('Qué hay alrededor', () => {
+  const conInforme = async (url = '/?direccion=Av.+Corrientes+1234') => {
+    fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
+    verPantalla(url);
+    await screen.findByRole('region', { name: 'Delitos registrados' });
+  };
+  const leerComercios = () => userEvent.setup().click(screen.getByRole('button', { name: 'el mapa lee los comercios' }));
+
+  it('los chips empiezan con lo cotidiano prendido y lo muy numeroso apagado, y se prenden y apagan con aria-pressed', async () => {
+    verPantalla('/');
+    const grupo = screen.getByRole('group', { name: 'Qué mostrar en el mapa' });
+    for (const prendido of ['Subte', 'Supermercados', 'Carnicerías', 'Verdulerías', 'Panaderías', 'Farmacias']) {
+      expect(within(grupo).getByRole('button', { name: new RegExp(`^${prendido}`) })).toHaveAttribute('aria-pressed', 'true');
+    }
+    for (const apagado of ['Bares y boliches', 'Cafés y restaurantes', 'Salud', 'Bancos y cajeros']) {
+      expect(within(grupo).getByRole('button', { name: new RegExp(`^${apagado}`) })).toHaveAttribute('aria-pressed', 'false');
+    }
+    expect(screen.getByTestId('mapa')).toHaveAttribute('data-categorias', 'subte,supermercados,carnicerias,verdulerias,panaderias,farmacias');
+
+    const usuario = userEvent.setup();
+    await usuario.click(within(grupo).getByRole('button', { name: /^Bares y boliches/ }));
+    await usuario.click(within(grupo).getByRole('button', { name: /^Subte/ }));
+    expect(screen.getByTestId('mapa').getAttribute('data-categorias')).toBe('supermercados,carnicerias,verdulerias,panaderias,farmacias,bares');
+    expect(within(grupo).getByRole('button', { name: /^Subte/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('con el lugar elegido y el mapa leído, muestra cuántos hay de cada categoría y a cuánto está el más cercano', async () => {
+    await conInforme();
+    expect(screen.getByText(/Acercá el mapa para ver/)).toBeInTheDocument(); // todavía no se leyó nada
+    await leerComercios();
+    const seccion = screen.getByRole('region', { name: 'Qué hay a menos de 300 m' });
+    expect(within(seccion).getByRole('button', { name: /Farmacias · 2/ })).toHaveTextContent('El más cercano, a 40 m');
+    expect(within(seccion).getByRole('button', { name: /Carnicerías · 1/ })).toHaveTextContent('El más cercano, a 120 m');
+    expect(within(seccion).queryByRole('button', { name: /Supermercados/ })).not.toBeInTheDocument(); // sin resultados: se resume abajo
+    expect(seccion).toHaveTextContent('Sin resultados:');
+    expect(seccion).toHaveTextContent('supermercados');
+    // Los chips muestran la cuenta.
+    expect(screen.getByRole('button', { name: /^Farmaciass*,s*2$/ })).toBeInTheDocument();
+  });
+
+  it('dice de dónde salen los datos y que pueden estar incompletos', async () => {
+    await conInforme();
+    const seccion = screen.getByRole('region', { name: /Qué hay a menos de/ });
+    expect(seccion).toHaveTextContent('OpenStreetMap');
+    expect(seccion).toHaveTextContent('puede faltar alguno o estar desactualizado');
+    expect(seccion).toHaveTextContent('No son datos oficiales');
+    expect(within(seccion).getByRole('link', { name: 'OpenStreetMap' })).toHaveAttribute('rel', expect.stringContaining('noopener'));
+  });
+
+  it('abrir una categoría lista los más cercanos con nombre y distancia; los que no tienen nombre lo dicen; tocar uno lo marca en el mapa', async () => {
+    await conInforme();
+    await leerComercios();
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole('button', { name: /Farmacias · 2/ }));
+    expect(screen.getByRole('button', { name: /Farmacias · 2/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Farmacia Uno/ })).toHaveTextContent('40 m');
+    expect(screen.getByRole('button', { name: /Farmacia sin nombre cargado/ })).toHaveTextContent('90 m');
+    await usuario.click(screen.getByRole('button', { name: /Farmacia Uno/ }));
+    expect(screen.getByRole('button', { name: /Farmacia Uno/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('mapa')).toHaveAttribute('data-enfocado', 'Farmacia Uno');
+    // Abrir otra cierra la anterior.
+    await usuario.click(screen.getByRole('button', { name: /Carnicerías · 1/ }));
+    expect(screen.getByRole('button', { name: /Farmacias · 2/ })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('tocar un pin en el mapa abre su categoría en la lista y lo marca', async () => {
+    await conInforme();
+    await leerComercios();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'toco el pin de la carnicería' }));
+    expect(screen.getByRole('button', { name: /Carnicerías · 1/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Carnicería Don Pepe/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('mapa')).toHaveAttribute('data-enfocado', 'Carnicería Don Pepe');
+  });
+
+  it('lo que el mapa leyó para otro lugar o radio no se muestra (quedó viejo)', async () => {
+    await conInforme();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'el mapa lee comercios de otro lugar' }));
+    expect(screen.getByText(/Acercá el mapa para ver/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Farmacias · 2/ })).not.toBeInTheDocument();
+  });
+
+  it('con el mapa muy alejado pide acercarlo en lugar de mostrar una lista incompleta', async () => {
+    await conInforme();
+    await leerComercios();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'el mapa está muy lejos' }));
+    expect(screen.getByText(/Acercá el mapa para ver/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Farmacias · 2/ })).not.toBeInTheDocument();
+  });
+
+  it('elegir otro lugar descarta lo marcado del anterior', async () => {
+    await conInforme();
+    await leerComercios();
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole('button', { name: 'toco el pin de la carnicería' }));
+    expect(screen.getByTestId('mapa')).toHaveAttribute('data-enfocado', 'Carnicería Don Pepe');
+    await usuario.click(screen.getByRole('button', { name: 'clic en el obelisco' }));
+    expect(screen.getByTestId('mapa')).toHaveAttribute('data-enfocado', '');
+  });
+});
+
+describe('Elegir el centro del mapa y la hoja del informe', () => {
+  it('el botón está apagado hasta que el mapa dice dónde está y entonces elige ese centro', async () => {
+    fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
+    verPantalla('/');
+    const boton = screen.getByRole('button', { name: 'Elegir el centro del mapa' });
+    expect(boton).toBeDisabled();
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole('button', { name: 'el mapa se movió' }));
+    expect(boton).toBeEnabled();
+    await usuario.click(boton);
+    expect(ubicacion()).toBe('/?lat=-34.62&lon=-58.45&radio=300');
+  });
+
+  it('en el teléfono la hoja arranca cerrada, se abre y se cierra con su botón y vuelve a cerrarse al elegir otro lugar', async () => {
+    fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
+    verPantalla('/?direccion=Av.+Corrientes+1234');
+    await screen.findByRole('region', { name: 'Delitos registrados' });
+    const usuario = userEvent.setup();
+    const asa = screen.getByRole('button', { name: 'Ampliar el informe' });
+    expect(asa).toHaveAttribute('aria-expanded', 'false');
+    await usuario.click(asa);
+    expect(screen.getByRole('button', { name: 'Achicar el informe' })).toHaveAttribute('aria-expanded', 'true');
+    await usuario.click(screen.getByRole('button', { name: 'clic en el obelisco' }));
+    expect(screen.getByRole('button', { name: 'Ampliar el informe' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('el resumen muestra las tres cifras para verlas con la hoja cerrada', async () => {
+    fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
+    verPantalla('/?direccion=Av.+Corrientes+1234');
+    const resumen = await screen.findByRole('list', { name: 'Resumen' });
+    expect(resumen).toHaveTextContent('744 hechos');
+    expect(resumen).toHaveTextContent('12 reclamos por ruido');
+    expect(resumen).toHaveTextContent('Subte a 275 m');
+  });
+});
+
 describe('Informe: datos reales', () => {
   it.each(NOMBRES_DE_EJEMPLOS)('%s: muestra el título, las cuatro tarjetas y las frases del dominio sin tocarlas', async (nombre) => {
     const informe = informeReal(nombre);
@@ -180,9 +348,9 @@ describe('Informe: estados', () => {
     vi.useFakeTimers();
     fetchSimulado.mockReturnValue(new Promise(() => undefined));
     verPantalla('/?direccion=Santa+Fe+3200');
-    expect(screen.getByRole('status')).toHaveTextContent('Buscando el informe…');
+    expect(screen.getByText('Buscando el informe…')).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(4_100));
-    expect(screen.getByRole('status')).toHaveTextContent('despertando');
+    expect(screen.getByText(/despertando/)).toBeInTheDocument();
   });
 
   it('sin dirección ni lugar en la URL no pide nada y muestra la introducción', () => {
@@ -313,10 +481,10 @@ describe('Sistema de diseño', () => {
         <SistemaDeDiseno />
       </MemoryRouter>,
     );
-    for (const titulo of ['Color', 'Tipografía y espacio', 'Botones y campos', 'Comparación con la Ciudad', 'Tarjeta de indicador', 'Advertencias', 'Estados']) {
+    for (const titulo of ['Color', 'Tipografía y espacio', 'Botones y campos', 'Comparación con la Ciudad', 'Tarjeta de indicador', 'Mapa: categorías de comercios', 'Advertencias', 'Estados']) {
       expect(screen.getByRole('heading', { level: 2, name: titulo })).toBeInTheDocument();
     }
-    expect(screen.getAllByText(/^Tema (claro|oscuro)$/)).toHaveLength(14); // 7 secciones x 2 temas
+    expect(screen.getAllByText(/^Tema (claro|oscuro)$/)).toHaveLength(16); // 8 secciones x 2 temas
     expect(screen.getByRole('table')).toHaveAccessibleName(/Contraste medido/);
     for (const [nombre, regex] of PROHIBIDAS) expect(textoVisible(), nombre).not.toMatch(regex);
   });
