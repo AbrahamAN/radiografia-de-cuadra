@@ -125,7 +125,7 @@ Medido sobre la web publicada (Lighthouse, móvil, mediana de 3 corridas):
 
 | Pantalla | Rendimiento | Accesibilidad | Buenas prácticas | SEO | Notas |
 |---|---|---|---|---|---|
-| Pantalla inicial (el mapa de la Ciudad), 2026-12-22 | 75 | 100 | 100 | 100 | LCP 3,2 s; el JavaScript del mapa bloquea el hilo principal unos 700 ms |
+| Pantalla inicial con el mapa (diseño anterior, sin pines ni paneles flotantes; el nuevo está sin medir), 2026-12-22 | 75 | 100 | 100 | 100 | LCP 3,2 s; el JavaScript del mapa bloquea el hilo principal unos 700 ms |
 | Portada anterior, sin mapa (antes del rediseño) | 100 | 100 | 100 | 100 | 93 KiB, LCP 0,9 s |
 
 Además hay una prueba de humo con navegador real contra la web publicada (`apps/web/e2e-produccion`, 8 pruebas: acceso público, cabeceras, el informe real con sus números verificados, el mapa real, axe sobre la página en vivo, recarga directa, cambio de radio, errores y 320 px).
