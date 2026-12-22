@@ -256,6 +256,49 @@ describe('Qué hay alrededor', () => {
   });
 });
 
+describe('Orden del panel y alquileres', () => {
+  const antes = (a: HTMLElement, b: HTMLElement): boolean => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('lo primero del informe son los delitos y el ruido; los comercios de alrededor van después de las cuatro tarjetas', async () => {
+    fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
+    verPantalla('/?direccion=Av.+Corrientes+1234');
+    const delitos = await screen.findByRole('region', { name: 'Delitos registrados' });
+    const ruido = screen.getByRole('region', { name: 'Reclamos por ruido' });
+    const anegamiento = screen.getByRole('region', { name: /^Anegamiento/ });
+    const subte = screen.getByRole('region', { name: 'Subte más cercano' });
+    const alrededor = screen.getByRole('region', { name: /Qué hay a menos de/ });
+    expect(antes(delitos, ruido)).toBe(true);
+    expect(antes(ruido, anegamiento)).toBe(true);
+    expect(antes(subte, alrededor)).toBe(true);
+    // Y los alquileres, que son un renglón de botones, están en el encabezado: se ven sin bajar.
+    const alquileres = await screen.findByRole('region', { name: /^Alquileres en/ });
+    expect(antes(alquileres, delitos)).toBe(true);
+  });
+
+  it('muestra los botones de alquiler del barrio donde cae el lugar (Av. Corrientes 1234 está en San Nicolás)', async () => {
+    fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
+    verPantalla('/?direccion=Av.+Corrientes+1234');
+    const seccion = await screen.findByRole('region', { name: 'Alquileres en San Nicolás' });
+    const hrefs = within(seccion).getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(hrefs).toEqual([
+      'https://www.zonaprop.com.ar/departamentos-alquiler-san-nicolas.html',
+      'https://www.argenprop.com/departamentos/alquiler/san-nicolas',
+      'https://inmuebles.mercadolibre.com.ar/departamentos/alquiler/capital-federal/san-nicolas/',
+    ]);
+  });
+
+  it('con un punto del mapa en otro barrio, los botones cambian de barrio', async () => {
+    fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
+    verPantalla('/?lat=-34.6182&lon=-58.4357&radio=300');
+    expect(await screen.findByRole('region', { name: 'Alquileres en Caballito' })).toBeInTheDocument();
+  });
+
+  it('sin lugar elegido no hay botones de alquiler', () => {
+    verPantalla('/');
+    expect(screen.queryByRole('region', { name: /^Alquileres en/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('Elegir el centro del mapa y la hoja del informe', () => {
   it('el botón está apagado hasta que el mapa dice dónde está y entonces elige ese centro', async () => {
     fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));

@@ -111,3 +111,17 @@ No es una fuente de BA Data y no pasó por el ciclo de verificación de las cinc
 | Los comercios de OpenStreetMap coinciden con el dataset de subte de BA Data | **No siempre** | Av. Corrientes 1234: BA Data da 275 m (Tribunales); OpenStreetMap tiene una estación de la línea B a 262 m. No se resolvió: se muestran las dos, cada una con su fuente. |
 | Cuándo se actualizan las teselas | **[?]** | No se verificó con qué frecuencia OpenFreeMap regenera las teselas. |
 
+## Anexo (2026-12-22): barrios y enlaces a los portales de alquiler
+
+Se agregó con los botones «Alquileres en {barrio}» (ver `docs/web.md`, v7). **No usamos ninguna API de los portales ni mostramos sus avisos**: son enlaces. Etiquetas: **[V]** verificado el 2026-12-22 contra la página real, **[I]** inferido por el patrón, **[?]** sin verificar.
+
+| Dato | Estado | Detalle |
+|---|---|---|
+| Barrios de la Ciudad (BA Data, «Barrios») | **[V]** | 48 polígonos (`Polygon`, campo `nombre`, `comuna`), GeoJSON de 740 kB. Licencia **CC-BY-2.5-AR**. El dataset se actualiza cada trimestre. Se simplifica a ~9 m (36 kB) con `apps/api/scripts/barrios.ts`: solo sirve para elegir a qué búsqueda de alquileres mandar, no para calcular el informe. |
+| Ninguno de los portales ofrece una API abierta para leer avisos | **[V]** | ZonaProp y Argenprop tienen APIs para que las inmobiliarias *publiquen* (con credenciales que dan ellos); Airbnb solo da acceso a socios y hoy no acepta solicitudes; Mercado Libre tiene una API de inmuebles pero la búsqueda pide una app registrada y un token. Por eso son enlaces. |
+| ZonaProp: `/departamentos-alquiler-{barrio}.html` | **[V]** para 13 barrios, **[I]** para el resto | Verificados con la página real o con las páginas que su buscador tiene indexadas: Agronomía, Almagro, Palermo, La Boca, Pompeya, Villa Santa Rita, Núñez, Monserrat, Villa del Parque y Villa General Mitre, entre otros. ZonaProp (Cloudflare) bloquea el pedido automático sostenido, así que no se pudieron verificar los 48 de a uno. Excepciones: `nueva-pompeya` es `pompeya` y `villa-gral-mitre` es `villa-general-mitre`. |
+| Argenprop: `/departamentos/alquiler/{barrio}` | **[V]** los 48 | Con un navegador real. Excepciones: `la-boca` es `boca` (con el nombre de BA Data manda a un listado de todo el país), `nueva-pompeya` es `pompeya` (manda a Santa Fe), `villa-santa-rita` es `barrio-santa-rita` (manda a Córdoba) y `villa-gral-mitre` es `villa-general-mitre`. |
+| Mercado Libre: `/departamentos/alquiler/capital-federal/{barrio}/` | **[V]** los 48 | Con un navegador real. Un nombre que no conoce **no da error**: redirige a una búsqueda de texto con 200. Excepción: `villa-santa-rita` es `santa-rita`. («Villa Gral. Mitre» sí es `villa-gral-mitre`.) |
+| Qué pasa si un portal cambia su formato | **[?]** | No se monitorea. Un enlace roto en ZonaProp/Argenprop mandaría a un listado genérico o a un error del portal; en Mercado Libre, a una búsqueda de texto. Un test comprueba que cada uno de los 48 barrios tenga un enlace bien formado y que cada excepción corresponda a un barrio real, pero **no consulta los portales**. |
+| Qué sale de nuestra web al tocar un botón | **[V]** | Solo la URL del portal con el nombre del barrio. No se manda la ubicación exacta ni las coordenadas. El enlace abre en otra pestaña con `noopener noreferrer`. |
+

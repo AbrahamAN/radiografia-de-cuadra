@@ -58,7 +58,7 @@ Si el verificador encuentra algo, vuelve al investigador. Registro en `docs/fuen
 | 1. Datos | Hecha, verificada en dos rondas | `docs/fuentes.md` |
 | 2. Dominio | Hecha: 130 tests y control contra los CSV reales | `docs/dominio.md`, `packages/dominio` |
 | 3. API | Hecha: carga repetible con PostGIS, paridad con la referencia en memoria, revisión independiente | `docs/api.md`, `docs/api-diseno.md`, `apps/api` |
-| 4. Web | Hecha: 313 tests unitarios y 67 e2e, accesibilidad con axe, revisión independiente. Rediseño del 2026-12-22: el mapa de la Ciudad es la pantalla principal, con paneles flotantes y los comercios de alrededor como pines (OpenStreetMap) | `docs/web.md`, `apps/web` |
+| 4. Web | Hecha: 347 tests unitarios y 68 e2e, accesibilidad con axe, revisión independiente. Rediseño del 2026-12-22: el mapa de la Ciudad es la pantalla principal, con paneles flotantes los comercios de alrededor como pines (OpenStreetMap) y botones que llevan a las búsquedas de alquiler del barrio | `docs/web.md`, `apps/web` |
 | 5. Publicación | **Hecha**: https://radiografia-de-cuadra.vercel.app (Vercel + Neon), CI en GitHub, prueba de humo contra producción | `docs/despliegue.md` |
 
 Método: cada etapa se investiga, se redacta y la verifica alguien que no la escribió; si el verificador

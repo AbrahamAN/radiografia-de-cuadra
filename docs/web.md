@@ -1,6 +1,6 @@
 # Web (etapa 4)
 
-Estado: **v5, implementada y revisada** en `apps/web` (248 tests unitarios y 64 e2e). La v5 es el rediseño con el mapa como pantalla principal (ver "Rediseño: el mapa primero"). La v2 aplicó los 10 cambios obligatorios de la verificación; la v3 deja constancia de lo que se probó y de lo que los tests encontraron. Se apoya en `docs/api.md`, `docs/api-diseno.md` y `docs/dominio.md`.
+Estado: **v7, implementada y revisada** en `apps/web` (347 tests unitarios y 68 e2e). La v5 es el rediseño con el mapa como pantalla principal (ver "Rediseño: el mapa primero"). La v2 aplicó los 10 cambios obligatorios de la verificación; la v3 deja constancia de lo que se probó y de lo que los tests encontraron. Se apoya en `docs/api.md`, `docs/api-diseno.md` y `docs/dominio.md`.
 
 ## Objetivo
 
@@ -265,4 +265,26 @@ Un revisor que no escribió el código encontró 3 defectos de gravedad alta, 7 
 7. **Sin cabecera en la pantalla del mapa:** la marca está en el buscador. El catálogo y el 404 conservan la cabecera.
 
 **Pruebas nuevas.** Unitarias: la extracción de comercios con la muestra real (deduplicación, radio, orden, estación oficial, nombres con caracteres de control), las categorías, los 26 pares de contraste de los colores, el mapa contra un doble (imágenes, filtros, lectura, no repetir, pin contra clic, aro del lugar elegido, márgenes), y las pantallas (chips, lista, hoja, botón del centro). e2e: con las teselas reales, la lista se llena en pleno centro, los chips traen su cuenta, apagar una categoría, marcar un comercio con su aro, y al alejar el mapa pide acercarlo. Dos defectos que encontraron los e2e y no los unitarios: el texto oculto de los chips (`sr-only` es `position: absolute`) se salía de su contenedor con scroll y agrandaba la página en 320 px; y el panel del catálogo crecía hasta el ancho de la fila de chips.
+
+## Orden del panel y alquileres en la zona (v7, 2026-12-22)
+
+**Qué se pidió.** Lo primero que tiene que verse en el panel de la izquierda son los delitos, el ruido y (más adelante) los problemas de luz, electricidad y agua; los supermercados y verdulerías iban primero. Y poder ver los alquileres de la zona, con el sitio mandando a los portales.
+
+**Orden nuevo del panel.**
+
+1. Encabezado: título, radio, las tres cifras de resumen y los **botones de alquiler** (un renglón: se ven sin bajar).
+2. Selector de radio.
+3. **Delitos registrados**, **Reclamos por ruido**, Anegamiento y Subte más cercano.
+4. «Qué hay a menos de N m» (los comercios del mapa).
+
+Los chips de categorías del mapa siguen arriba del mapa; lo que cambió es el panel. **Luz, electricidad y agua todavía no están:** no hay un dato verificado detrás (ver «Qué falta»).
+
+**Botones «Alquileres en {barrio}».** Tres enlaces (ZonaProp, Argenprop, Mercado Libre) a la búsqueda de alquileres de departamentos del barrio donde cae el lugar elegido. No hay API, no se muestran avisos ni precios ni cuántos hay, y lo único que sale de la web es el nombre del barrio. El detalle de qué se verificó de cada portal está en `docs/fuentes.md` (anexo de barrios y portales).
+
+- **El barrio.** Se calcula en el navegador con los 48 barrios de BA Data (36 kB, simplificados a ~9 m) que se bajan recién cuando hay un lugar elegido. Un lugar que no cae en ningún barrio (el río, un punto sobre el límite de la Ciudad) manda a la búsqueda de toda la Ciudad. Un punto a menos de ~9 m del borde entre dos barrios puede caer en el vecino.
+- **«Zona» es el barrio, no el círculo.** Los portales filtran por barrio: la búsqueda no respeta el radio de 300 m ni la posición exacta.
+- **Cada portal llama distinto a algunos barrios** y los errores no avisan: Argenprop mandaba «Nueva Pompeya» a Santa Fe y «Villa Santa Rita» a Córdoba; Mercado Libre redirige un nombre desconocido a una búsqueda de texto con un 200. Las excepciones están en `EXCEPCIONES` (`src/lib/alquileres.ts`).
+- **Pruebas.** Los 48 barrios dan tres enlaces https distintos y bien formados (con un nombre hostil no se cuela nada en la URL), las excepciones corresponden a barrios reales, puntos conocidos caen en su barrio (el Obelisco en San Nicolás, Caminito en La Boca…) y puntos afuera de la Ciudad no caen en ninguno. Los enlaces abren en otra pestaña con `noopener noreferrer` y sin coordenadas. e2e: los botones aparecen y delitos y ruido quedan arriba de los comercios.
+
+**Qué falta.** Los problemas de luz, electricidad y agua: hay que investigar qué dato abierto existe (los reclamos al 147 de BA Data podrían traer alumbrado o agua; los cortes de luz los reporta el ente regulador) antes de mostrar nada. Y mostrar los avisos dentro de la web (no solo mandar a los portales) pide un acuerdo o una API: ver la conversación del 2026-12-22 resumida en `docs/fuentes.md`.
 

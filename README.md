@@ -19,6 +19,7 @@ Es un proyecto de portfolio de un desarrollador full-stack de Buenos Aires.
 ## Cómo se usa
 
 - **Tocá el mapa** dentro del contorno de la Ciudad: aparece el informe de ese lugar. Con el botón «Elegir el centro del mapa» (o con el teclado) elegís lo que estás mirando.
+- **Alquileres en la zona:** tres botones (ZonaProp, Argenprop, Mercado Libre) abren la búsqueda de alquileres del barrio. No usamos sus APIs ni mostramos sus avisos: solo mandamos a la persona al portal.
 - **Prendé y apagá categorías** con los chips de arriba (subte, supermercados, carnicerías, verdulerías, panaderías, farmacias, kioscos, bares, cafés, salud, escuelas, bancos, plazas). Tocá un pin para ver qué es, o abrí una categoría en la lista para ver los más cercanos con su distancia.
 - En el teléfono el informe es una **hoja que se asoma desde abajo**: cerrada deja ver el título y tres cifras; con el asa se abre.
 - **Arrastrá el marcador** para mover el lugar; el informe se actualiza al soltarlo.
@@ -82,6 +83,7 @@ Todos de [BA Data](https://data.buenosaires.gob.ar) (licencias CC-BY), verificad
 | Sitios pasibles de anegamiento | CC-BY-2.5-AR | Relevamiento de 2019 | Sectores chicos y de 2019: no es el riesgo actual |
 | Estaciones de subte | CC-BY-2.5-AR | Archivo de 2022 | Distancia en línea recta |
 | Comunas (límite de la Ciudad) | CC-BY-2.5-AR | 2026 | Se une sin las astillas entre comunas |
+| Barrios | CC-BY-2.5-AR | Se actualiza cada trimestre | Solo para elegir a qué búsqueda de alquileres mandar; contorno simplificado |
 | USIG (direcciones) | Sin términos específicos | Servicio en vivo | Se cachea y se limita; sin respaldo si cae |
 
 ## Probarlo en tu máquina
@@ -110,8 +112,8 @@ DATOS_DIR=datos npm test -w @radiografia/api   # además, la carga contra los ar
 |---|---|---|
 | Dominio | 133 | Reglas, redacción, percentiles, parser de USIG |
 | API | 177 (+13 que necesitan un PostgreSQL real o los archivos de BA Data) | Paridad PostGIS contra la referencia en memoria, carga, USIG, errores, seguridad, contrato contra la documentación |
-| Web | 313 | Cliente de la API, componentes, flujos, mapa, contraste de cada par de tokens, peso del bundle |
-| e2e | 67 | Navegador real y MapLibre real (clics, arrastre del marcador, teclado), la política de seguridad de contenido sin violaciones, accesibilidad con axe en dos temas (también con el mapa dibujado), teléfono y 320 px |
+| Web | 347 | Cliente de la API, componentes, flujos, mapa, contraste de cada par de tokens, peso del bundle |
+| e2e | 68 | Navegador real y MapLibre real (clics, arrastre del marcador, teclado), la política de seguridad de contenido sin violaciones, accesibilidad con axe en dos temas (también con el mapa dibujado), teléfono y 320 px |
 
 Los tests de la API corren contra PGlite (PostGIS en memoria). La misma batería de paridad, más la carga, el rollback y el pool de `pg`, está escrita también para un **PostgreSQL con PostGIS real** (`apps/api/test/postgres-real.test.ts`), que corre en el CI con `postgis/postgis`; **no se pudo ejecutar localmente** (no hay Docker ni PostgreSQL en la máquina de desarrollo), así que su primera corrida en el CI es la que lo confirma.
 

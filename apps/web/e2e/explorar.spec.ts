@@ -130,6 +130,25 @@ test.describe('explorar la Ciudad con el mapa', () => {
     expect(caja.x).toBeGreaterThan(456); // a la derecha de la columna del buscador y el informe (26 rem + márgenes)
   });
 
+  test('los botones de alquiler llevan al barrio del lugar elegido, se abren en otra pestaña y van arriba de los comercios', async ({ page }) => {
+    await simularApi(page);
+    await page.goto('/');
+    await clic(page, 0.7, 0.45); // un punto de la Ciudad
+    const seccion = page.getByRole('region', { name: /^Alquileres en/ });
+    await expect(seccion).toBeVisible();
+    const enlaces = seccion.getByRole('link');
+    await expect(enlaces).toHaveCount(3);
+    for (const a of await enlaces.all()) {
+      await expect(a).toHaveAttribute('target', '_blank');
+      await expect(a).toHaveAttribute('rel', /noopener/);
+      expect(await a.getAttribute('href')).toMatch(/^https:\/\/(www\.zonaprop\.com\.ar|www\.argenprop\.com|inmuebles\.mercadolibre\.com\.ar)\//);
+    }
+    // Delitos y ruido antes que los comercios de alrededor.
+    const y = async (nombre: string | RegExp) => (await page.getByRole('region', { name: nombre }).boundingBox())!.y;
+    expect(await y('Delitos registrados')).toBeLessThan(await y(/Qué hay a menos de/));
+    expect(await y('Reclamos por ruido')).toBeLessThan(await y(/Qué hay a menos de/));
+  });
+
   test('un enlace con un lugar abre el mapa ya con el marcador, y atrás vuelve al lugar anterior', async ({ page }) => {
     await simularApi(page);
     await page.goto('/?lat=-34.60371&lon=-58.38156&radio=200');

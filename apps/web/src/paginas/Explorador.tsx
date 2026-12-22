@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorDeApi } from '../api/cliente';
 import { useInforme } from '../api/use-informe';
 import { ListaDeAdvertencias } from '../componentes/Advertencia';
+import { AlquileresEnLaZona } from '../componentes/AlquileresEnLaZona';
 import { CampoDireccion } from '../componentes/CampoDireccion';
 import { ChipsDeCategorias } from '../componentes/ChipsDeCategorias';
 import { EstadoCargando } from '../componentes/EstadoCargando';
@@ -16,6 +17,7 @@ import { SelectorRadio } from '../componentes/SelectorRadio';
 import { anio, Tarjetas } from '../componentes/TarjetasDelInforme';
 import contorno from '../contorno/caba.json';
 import { EJEMPLOS, ENLACE_AL_INFORME } from '../ejemplos';
+import { barrioDe, type Barrio } from '../lib/barrios';
 import { CATEGORIAS_POR_DEFECTO, type IdCategoria } from '../lib/categorias';
 import { formatoNumero, tituloDeDireccion } from '../lib/formato';
 import { puntoEnPoligonos } from '../lib/geo';
@@ -65,6 +67,8 @@ export default function Explorador() {
   const [centroDeLaVista, setCentroDeLaVista] = useState<Punto | null>(null);
   // En un teléfono el informe es una hoja que se asoma desde abajo: cerrada deja ver el título y el resumen.
   const [hojaAbierta, setHojaAbierta] = useState(false);
+  // Los barrios se bajan recién cuando hay un lugar elegido (36 kB): sin ellos los botones de alquiler van a toda la Ciudad.
+  const [barrios, setBarrios] = useState<Barrio[] | null>(null);
 
   // Más de 200 caracteres no se recorta (se mostraría el informe de otra dirección): se avisa y no se pide nada.
   const demasiadoLarga = puntoUrl === null && escrita.length > MAXIMO_DIRECCION_URL;
@@ -141,6 +145,20 @@ export default function Explorador() {
   const estacion = informe?.indicadores.subte.estaciones[0];
   const lugar: Punto | null = puntoUrl ?? informe?.centro ?? null;
   const claveLeidos = lugar ? `${lugar.lat},${lugar.lon},${radioElegido}` : null;
+  const hayLugar = lugar !== null;
+  useEffect(() => {
+    if (!hayLugar || barrios !== null) return;
+    let cancelado = false;
+    import('../contorno/barrios.json').then(
+      (m) => !cancelado && setBarrios(m.default as unknown as Barrio[]),
+      () => !cancelado && setBarrios([]),
+    );
+    return () => {
+      cancelado = true;
+    };
+  }, [hayLugar, barrios]);
+  // undefined: todavía no se sabe; null: no cae en ningún barrio.
+  const barrio = lugar && barrios ? (barrioDe(lugar, barrios)?.nombre ?? null) : undefined;
   const lugares = leidos.para !== null && leidos.para === claveLeidos ? leidos.lista : null;
   const cuenta = lugares ? contarPorCategoria(lugares) : null;
   const descripcion = useMemo(
@@ -267,6 +285,8 @@ export default function Explorador() {
                   {informe && estado !== 'error' && <Resumen informe={informe} />}
                 </header>
 
+                {barrio !== undefined && <AlquileresEnLaZona barrio={barrio} />}
+
                 <SelectorRadio valor={radioElegido} onCambiar={setRadioElegido} />
 
                 {estado === 'error' && error && <EstadoError error={error} onReintentar={reintentar} />}
@@ -277,6 +297,14 @@ export default function Explorador() {
                   </p>
                 )}
 
+                {informe && estado !== 'error' && (
+                  <div aria-busy={pendiente} className={`flex flex-col gap-5 transition-opacity ${pendiente ? 'opacity-60' : ''}`}>
+                    <ListaDeAdvertencias codigos={informe.advertencias} />
+                    <Tarjetas informe={informe} />
+                    <p className="m-0 text-xs text-atenuado">{informe.atribucion}</p>
+                  </div>
+                )}
+
                 <QueHayAlrededor
                   lugares={lugares}
                   radioMetros={radioElegido}
@@ -285,14 +313,6 @@ export default function Explorador() {
                   enfocado={enfocado}
                   onEnfocar={setEnfocado}
                 />
-
-                {informe && estado !== 'error' && (
-                  <div aria-busy={pendiente} className={`flex flex-col gap-5 transition-opacity ${pendiente ? 'opacity-60' : ''}`}>
-                    <ListaDeAdvertencias codigos={informe.advertencias} />
-                    <Tarjetas informe={informe} />
-                    <p className="m-0 text-xs text-atenuado">{informe.atribucion}</p>
-                  </div>
-                )}
 
                 <Link to="/" className="self-start text-sm font-semibold">
                   Volver a ver toda la Ciudad
