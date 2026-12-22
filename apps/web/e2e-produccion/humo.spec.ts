@@ -34,8 +34,9 @@ test.describe('humo contra la web publicada (API real, base real, mapa real)', (
     expect(r.headers()['x-frame-options']).toBe('DENY');
     expect(r.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
     expect(r.headers()['x-powered-by']).toBeUndefined();
+    expect(r.headers()['content-security-policy']).toContain("script-src 'self'");
     await page.goto('/');
-    const js = await page.evaluate(() => [...document.querySelectorAll('script[src]')].map((s) => (s as HTMLScriptElement).src)[0]!);
+    const js = await page.evaluate(() => [...document.querySelectorAll('script[src]')].map((s) => (s as HTMLScriptElement).src).find((u) => u.includes('/assets/'))!);
     const a = await request.get(js);
     expect(a.headers()['cache-control']).toContain('immutable');
   });
