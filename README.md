@@ -127,7 +127,7 @@ Measured on the live site (Lighthouse, mobile, median of 3 runs):
 
 | Screen | Performance | Accessibility | Best practices | SEO | Notes |
 |---|---|---|---|---|---|
-| Start screen with map (previous design, without pins or floating panels; the new one hasn't been measured), 2026-12-22 | 75 | 100 | 100 | 100 | LCP 3.2 s; the map's JavaScript blocks the main thread for about 700 ms |
+| Start screen with the map, floating panels and pins, 2026-12-23 | 74 | 100 | 100 | 100 | LCP 0.9 s, CLS 0.06; MapLibre's JavaScript blocks the main thread for about 1.3 s (the cost of opening straight onto the map) |
 | Earlier landing page without map (before the redesign) | 100 | 100 | 100 | 100 | 93 KiB, LCP 0.9 s |
 
 A smoke test with a real browser also runs against the live site (`apps/web/e2e-produccion`, 8 tests: public access, headers, the real report with its verified figures, the real map, axe on the live page, direct reload, radius change, errors and 320 px).
