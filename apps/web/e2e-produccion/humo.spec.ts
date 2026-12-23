@@ -114,7 +114,8 @@ test.describe('humo contra la web publicada (API real, base real, mapa real)', (
   test.describe('a 320 px', () => {
     test.use({ viewport: { width: 320, height: 640 } });
     test('el informe no tiene scroll horizontal', async ({ page }) => {
-      await page.goto('/?direccion=Av.+Corrientes+1234');
+      // Por punto del mapa y no por dirección: así la prueba no depende de que USIG esté arriba.
+      await page.goto('/?lat=-34.60371&lon=-58.38156');
       // La hoja del informe arranca cerrada en un teléfono: se la abre para medir también las tarjetas.
       await page.getByRole('button', { name: 'Ampliar el informe' }).click();
       await expect(page.getByRole('region', { name: 'Subte más cercano' })).toBeVisible({ timeout: 45_000 });
