@@ -40,7 +40,8 @@ export const MENSAJES_DE_ERROR: Record<CodigoErrorWeb, MensajeDeError> = {
   },
   GEOCODIFICADOR_NO_DISPONIBLE: {
     titulo: 'El servicio de direcciones no responde',
-    explicacion: 'El servicio de la Ciudad que ubica las direcciones no está disponible en este momento.',
+    explicacion:
+      'El servicio de la Ciudad que ubica las direcciones no está disponible en este momento. Mientras tanto, tocá el mapa: elegir un lugar ahí no lo necesita.',
     accion: 'reintentar',
   },
   RUTA_NO_ENCONTRADA: {

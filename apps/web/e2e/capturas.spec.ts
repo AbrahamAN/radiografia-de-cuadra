@@ -71,6 +71,18 @@ for (const tema of ['claro', 'oscuro'] as const) {
   });
 }
 
+/** La imagen que se ve al compartir el enlace: 1200 x 630, la medida que piden LinkedIn y las redes. */
+test('vista previa para compartir el enlace', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await simularApi(page);
+  await page.setViewportSize({ width: 1200, height: 630 });
+  await page.goto('/?direccion=Av.+Corrientes+1234');
+  await page.getByRole('region', { name: 'Subte más cercano' }).waitFor();
+  await esperarMapa(page);
+  await page.screenshot({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../public/vista-previa.png') });
+});
+
 test('estados de error (claro)', async ({ page }) => {
   await simularApi(page, () => ({ tipo: 'error', estado: 404, codigo: 'DIRECCION_NO_ENCONTRADA', mensaje: 'Calle inexistente: Corrientes 99999, CABA' }));
   await page.goto('/?direccion=Corrientes+99999');
