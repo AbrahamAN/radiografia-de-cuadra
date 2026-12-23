@@ -111,8 +111,8 @@ DATOS_DIR=datos npm test -w @radiografia/api   # also tests the load against the
 | Suite | Count | What it covers |
 |---|---|---|
 | Domain | 133 | Rules, copy, percentiles, USIG parser |
-| API | 177 (+13 that need a real PostgreSQL or the BA Data files) | PostGIS parity with the in-memory reference, data load, USIG, errors, security, contract against the docs |
-| Web | 347 | API client, components, flows, map, contrast of every token pair, bundle size |
+| API | 182 (+14 that need a real PostgreSQL or the BA Data files) | PostGIS parity with the in-memory reference, data load, USIG, errors, security, contract against the docs |
+| Web | 365 | API client, components, flows, map, contrast of every token pair, bundle size |
 | e2e | 68 | Real browser and real MapLibre (clicks, marker dragging, keyboard), content security policy with no violations, axe accessibility in both themes (also with the map drawn), phone and 320 px |
 
 API tests run against PGlite (PostGIS in memory). The same parity suite, plus data load, rollback and the `pg` pool, is also written for a **real PostgreSQL with PostGIS** (`apps/api/test/postgres-real.test.ts`), which runs in CI with `postgis/postgis`; it **could not be run locally** (the development machine has no Docker or PostgreSQL), so CI is what confirms it.

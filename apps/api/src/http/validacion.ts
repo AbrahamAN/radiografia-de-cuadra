@@ -1,4 +1,5 @@
 import { ErrorDominio, RADIO_POR_DEFECTO_M, RECTANGULO_CABA, type Punto } from '@radiografia/dominio';
+import type { ConsultaDeInforme } from './consulta-de-informe';
 
 /** `direccion` llega de la URL: puede faltar, repetirse (array) o ser un objeto. Solo se acepta un texto razonable. */
 export function leerDireccion(valor: unknown, maximo: number): string {
@@ -35,6 +36,23 @@ export function leerPunto(lat: unknown, lon: unknown): Punto {
   }
   const redondear = (n: number): number => Number(n.toFixed(DECIMALES_COORDENADA));
   return { lat: redondear(latitud), lon: redondear(longitud) };
+}
+
+/**
+ * Qué consulta llegó: `direccion`, o `lat` y `lon`, nunca las dos cosas ni ninguna. Un solo lugar decide la forma de la consulta,
+ * así el controlador no conoce las reglas y un tipo de consulta nuevo se agrega acá y en el servicio.
+ */
+export function leerConsulta(
+  query: { direccion: unknown; lat: unknown; lon: unknown },
+  maximoDireccion: number,
+): ConsultaDeInforme {
+  const porPunto = query.lat !== undefined || query.lon !== undefined;
+  if (porPunto && query.direccion !== undefined) {
+    throw new ErrorDominio('PARAMETRO_INVALIDO', 'Mandá "direccion" o "lat" y "lon", no las dos cosas.');
+  }
+  return porPunto
+    ? { tipo: 'punto', punto: leerPunto(query.lat, query.lon) }
+    : { tipo: 'direccion', direccion: leerDireccion(query.direccion, maximoDireccion) };
 }
 
 /** `radio` es opcional; si viene, tiene que ser un entero. Que sea uno de los permitidos lo valida el dominio. */

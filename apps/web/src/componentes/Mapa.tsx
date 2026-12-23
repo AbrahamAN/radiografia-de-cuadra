@@ -1,13 +1,16 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { EstacionCercana, Punto } from '@radiografia/dominio/contrato';
-import { LngLatBounds, Map as MapaGL, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
+import { Map as MapaGL, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import urlWorker from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
-import contorno from '../contorno/caba.json';
-import { CATEGORIAS, type IdCategoria } from '../lib/categorias';
-import { circuloGeoJson, LIMITES_DEL_MAPA, puntoA } from '../lib/geo';
+import type { IdCategoria } from '../lib/categorias';
+import { circuloGeoJson, LIMITES_DEL_MAPA } from '../lib/geo';
 import { extraerLugares, ZOOM_MINIMO_DE_LUGARES, type FeaturePoi, type Lugar } from '../lib/lugares';
-import { DENSIDAD_ICONO, dibujarPin } from './iconos-del-mapa';
+import { agregarCapas, CAPA_NOMBRES, CAPA_PINES, FUENTE_LUGARES, FUENTE_RADIO, leerColores, VACIO, type ColoresDelMapa } from './mapa/capas';
+import { limitesDe, limitesDeLaCiudad, margenesLibres } from './mapa/geometria';
+import { aroDeEnfoque, marcador } from './mapa/marcadores';
+
+export { margenesLibres };
 
 /** Estilos de OpenFreeMap (sin clave ni cuenta). La atribución la trae el propio estilo: no se agrega otra. */
 export const ESTILOS = {
@@ -49,68 +52,6 @@ export interface MapaProps {
   onMover?: (centro: Punto) => void;
 }
 
-function marcador(color: string, borde: string, forma: 'circulo' | 'cuadrado', rotulo: string): HTMLElement {
-  const el = document.createElement('div');
-  // role="img": un aria-label sobre un div sin rol está prohibido (axe: aria-prohibited-attr).
-  el.setAttribute('role', 'img');
-  el.setAttribute('aria-label', rotulo);
-  el.title = rotulo;
-  Object.assign(el.style, {
-    width: '18px',
-    height: '18px',
-    background: color,
-    border: `3px solid ${borde}`,
-    borderRadius: forma === 'circulo' ? '50%' : '4px',
-    boxShadow: '0 1px 3px rgb(0 0 0 / 0.4)',
-  });
-  return el;
-}
-
-function aroDeEnfoque(color: string, rotulo: string): HTMLElement {
-  const el = document.createElement('div');
-  el.setAttribute('role', 'img');
-  el.setAttribute('aria-label', rotulo);
-  Object.assign(el.style, {
-    width: '44px',
-    height: '44px',
-    borderRadius: '50%',
-    border: `4px solid ${color}`,
-    boxShadow: '0 0 0 2px rgb(255 255 255 / 0.9), 0 2px 8px rgb(0 0 0 / 0.35)',
-    pointerEvents: 'none',
-  });
-  return el;
-}
-
-const variable = (nombre: string): string => getComputedStyle(document.documentElement).getPropertyValue(nombre).trim();
-
-function limitesDe(centro: Punto, radioMetros: number, estacion?: EstacionCercana): LngLatBounds {
-  const norte = puntoA(centro, radioMetros, 0);
-  const sur = puntoA(centro, radioMetros, 180);
-  const este = puntoA(centro, radioMetros, 90);
-  const oeste = puntoA(centro, radioMetros, 270);
-  const limites = new LngLatBounds([oeste.lon, sur.lat], [este.lon, norte.lat]);
-  if (estacion) limites.extend([estacion.punto.lon, estacion.punto.lat]);
-  return limites;
-}
-
-/** El encuadre de toda la Ciudad: el rectángulo de sus polígonos. */
-function limitesDeLaCiudad(): LngLatBounds {
-  const limites = new LngLatBounds();
-  for (const poligono of contorno.geometry.coordinates) for (const [lon, lat] of poligono[0]!) limites.extend([lon!, lat!]);
-  return limites;
-}
-
-/**
- * Lo que tapan el buscador y el informe, que flotan sobre el mapa: en una pantalla ancha, la columna de la izquierda; en un
- * teléfono, el buscador con los chips arriba y la hoja del informe abajo. La cámara encuadra solo lo que queda libre.
- */
-export function margenesLibres(): { top: number; right: number; bottom: number; left: number } {
-  return window.innerWidth >= 1024 ? { top: 72, right: 48, bottom: 48, left: 456 } : { top: 250, right: 32, bottom: 200, left: 32 };
-}
-
-const VACIO = { type: 'FeatureCollection', features: [] } as const;
-const nombreDeImagen = (id: string): string => `cat-${id}`;
-
 /**
  * El mapa de la Ciudad: se puede mover, acercar y tocar para elegir un lugar. Con un lugar elegido muestra su marcador
  * (que se puede arrastrar), el círculo del radio, la estación de subte más cercana y, como pines, los comercios y servicios
@@ -148,7 +89,7 @@ export default function Mapa({
   const estacionDibujada = useRef<string | null>(null);
   const previo = useRef<{ clave: string | null; radio: number }>({ clave: null, radio: radioMetros });
   const camara = useRef<{ centro: [number, number]; zoom: number } | null>(null);
-  const colores = useRef({ acento: '#1d5a6b', superficie: '#ffffff' });
+  const colores = useRef<ColoresDelMapa>(leerColores());
   const lugaresPorId = useRef<Map<string, Lugar>>(new Map());
   const firmaDeLugares = useRef<string>('');
 
@@ -158,7 +99,7 @@ export default function Mapa({
   /** Lee los comercios que las teselas ya cargaron, los dibuja y avisa cuáles hay. Solo hace algo si cambió el resultado. */
   function actualizarLugares(mapa: MapaGL): void {
     const { punto: p, radioMetros: radio, estacion: est, onLugares: avisar } = actual.current;
-    const fuente = mapa.getSource('lugares') as GeoJSONSource | undefined;
+    const fuente = mapa.getSource(FUENTE_LUGARES) as GeoJSONSource | undefined;
     if (!fuente) return;
     let lugares: Lugar[] | null = null;
     if (p && mapa.getZoom() >= ZOOM_MINIMO_DE_LUGARES) {
@@ -192,13 +133,13 @@ export default function Mapa({
   /** Solo se ven los pines de las categorías activas. */
   function filtrarCategorias(mapa: MapaGL): void {
     const filtro = ['in', ['get', 'cat'], ['literal', [...actual.current.categoriasActivas]]] as never;
-    for (const capa of ['lugares-icono', 'lugares-nombre']) if (mapa.getLayer(capa)) mapa.setFilter(capa, filtro);
+    for (const capa of [CAPA_PINES, CAPA_NOMBRES]) if (mapa.getLayer(capa)) mapa.setFilter(capa, filtro);
   }
 
   /** Pone el marcador, el círculo y la estación según lo último pedido, y mueve la cámara si hace falta. */
   function sincronizar(mapa: MapaGL, inicial: boolean): void {
     const { punto: p, radioMetros: radio, estacion: est, origen: como } = actual.current;
-    (mapa.getSource('radio') as GeoJSONSource | undefined)?.setData(p ? circuloGeoJson(p, radio) : (VACIO as never));
+    (mapa.getSource(FUENTE_RADIO) as GeoJSONSource | undefined)?.setData(p ? circuloGeoJson(p, radio) : (VACIO as never));
 
     if (!p) {
       marcadorLugar.current?.remove();
@@ -259,13 +200,8 @@ export default function Mapa({
     setFallo(false);
     // El build de Vite no emite el worker de MapLibre junto al chunk: hay que decirle dónde está.
     setWorkerUrl(urlWorker);
-    const estilo = {
-      acento: variable('--acento') || '#1d5a6b',
-      superficie: variable('--superficie') || '#ffffff',
-      sobreCat: variable('--sobre-cat') || '#ffffff',
-    };
-    colores.current = { acento: estilo.acento, superficie: estilo.superficie };
-    const { acento } = estilo;
+    const coloresDelTema = leerColores();
+    colores.current = coloresDelTema;
 
     let mapa: MapaGL;
     try {
@@ -296,50 +232,15 @@ export default function Mapa({
       listo.current = true;
       // El primer encuadre (la Ciudad entera o el lugar de un enlace) ocurrió antes de que se registrara "moveend".
       avisarCentro(mapa);
-      // El contorno de la Ciudad: una línea fina y un velo muy suave adentro, para que se vea dónde empieza y termina el informe.
-      mapa.addSource('ciudad', { type: 'geojson', data: contorno as never });
-      mapa.addLayer({ id: 'ciudad-velo', type: 'fill', source: 'ciudad', paint: { 'fill-color': acento, 'fill-opacity': 0.05 } });
-      mapa.addLayer({ id: 'ciudad-borde', type: 'line', source: 'ciudad', paint: { 'line-color': acento, 'line-width': 1.5, 'line-opacity': 0.7 } });
-      mapa.addSource('radio', { type: 'geojson', data: VACIO as never });
-      mapa.addLayer({ id: 'radio-relleno', type: 'fill', source: 'radio', paint: { 'fill-color': acento, 'fill-opacity': 0.12 } });
-      mapa.addLayer({ id: 'radio-borde', type: 'line', source: 'radio', paint: { 'line-color': acento, 'line-width': 2 } });
-
-      // Los pines de los comercios: una imagen por categoría (color + pictograma) y una capa de símbolos.
-      for (const c of CATEGORIAS) {
-        const pin = dibujarPin(c, { relleno: variable(c.variable), pictograma: estilo.sobreCat, aro: estilo.superficie });
-        if (pin) mapa.addImage(nombreDeImagen(c.id), pin, { pixelRatio: DENSIDAD_ICONO });
-      }
-      mapa.addSource('lugares', { type: 'geojson', data: VACIO as never });
-      mapa.addLayer({
-        id: 'lugares-icono',
-        type: 'symbol',
-        source: 'lugares',
-        layout: { 'icon-image': ['concat', 'cat-', ['get', 'cat']], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
-      });
-      mapa.addLayer({
-        id: 'lugares-nombre',
-        type: 'symbol',
-        source: 'lugares',
-        minzoom: 16.3,
-        layout: {
-          'text-field': ['get', 'nombre'],
-          'text-font': ['Noto Sans Regular'],
-          'text-size': 11,
-          'text-anchor': 'top',
-          'text-offset': [0, 1.3],
-          'text-max-width': 8,
-          'text-optional': true,
-        },
-        paint: { 'text-color': variable('--tinta') || '#26221e', 'text-halo-color': estilo.superficie, 'text-halo-width': 1.5 },
-      });
+      agregarCapas(mapa, coloresDelTema);
       filtrarCategorias(mapa);
       sincronizar(mapa, false);
     });
 
     mapa.on('click', (e) => {
       // Un pin no elige un lugar nuevo: abre ese comercio. Lo demás del mapa, sí.
-      if (mapa.getLayer('lugares-icono')) {
-        const tocados = mapa.queryRenderedFeatures(e.point, { layers: ['lugares-icono'] });
+      if (mapa.getLayer(CAPA_PINES)) {
+        const tocados = mapa.queryRenderedFeatures(e.point, { layers: [CAPA_PINES] });
         const lugar = tocados.length > 0 ? lugaresPorId.current.get(String(tocados[0]!.properties?.['id'])) : undefined;
         if (lugar) {
           actual.current.onVerLugar?.(lugar);
@@ -348,8 +249,8 @@ export default function Mapa({
       }
       actual.current.onElegir?.({ lat: e.lngLat.lat, lon: e.lngLat.lng });
     });
-    mapa.on('mouseenter', 'lugares-icono', () => (mapa.getCanvas().style.cursor = 'pointer'));
-    mapa.on('mouseleave', 'lugares-icono', () => (mapa.getCanvas().style.cursor = ''));
+    mapa.on('mouseenter', CAPA_PINES, () => (mapa.getCanvas().style.cursor = 'pointer'));
+    mapa.on('mouseleave', CAPA_PINES, () => (mapa.getCanvas().style.cursor = ''));
     mapa.on('moveend', () => {
       const c = mapa.getCenter();
       camara.current = { centro: [c.lng, c.lat], zoom: mapa.getZoom() };
@@ -412,7 +313,8 @@ export default function Mapa({
       .setLngLat([enfocado.punto.lon, enfocado.punto.lat])
       .addTo(mapa);
     if (!mapa.getBounds().contains([enfocado.punto.lon, enfocado.punto.lat])) mapa.easeTo({ center: [enfocado.punto.lon, enfocado.punto.lat], duration: 400 });
-  }, [enfocado]);
+    // El tema recrea el mapa (y se lleva el aro): también hay que volver a ponerlo.
+  }, [enfocado, tema]);
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-hundido">

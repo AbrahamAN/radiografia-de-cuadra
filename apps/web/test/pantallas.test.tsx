@@ -299,6 +299,51 @@ describe('Orden del panel y alquileres', () => {
   });
 });
 
+describe('La hoja cerrada no deja nada enfocable que no se vea (teléfono)', () => {
+  // jsdom no aplica CSS: se comprueba la clase que hace invisible (y fuera del orden de tabulación) lo que la hoja cerrada tapa.
+  const tapado = (el: HTMLElement): boolean => Boolean(el.closest('.max-lg\\:invisible'));
+
+  it('con la hoja cerrada, el selector de radio, los botones de alquiler y las tarjetas quedan tapados; con el título y el resumen a la vista', async () => {
+    fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
+    verPantalla('/?direccion=Av.+Corrientes+1234');
+    const resumen = await screen.findByRole('list', { name: 'Resumen' });
+    expect(tapado(resumen)).toBe(false);
+    expect(tapado(screen.getByRole('heading', { level: 1, name: /Corrientes/ }))).toBe(false);
+    expect(tapado(screen.getByRole('radio', { name: '150 m' }))).toBe(true);
+    // Los botones de alquiler aparecen cuando termina de bajar el archivo de barrios: se los espera.
+    expect(tapado(await screen.findByRole('link', { name: /ZonaProp/ }))).toBe(true);
+    expect(tapado(screen.getByRole('region', { name: 'Delitos registrados' }))).toBe(true);
+  });
+
+  it('al abrir la hoja todo vuelve a estar disponible', async () => {
+    fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
+    verPantalla('/?direccion=Av.+Corrientes+1234');
+    await screen.findByRole('region', { name: 'Delitos registrados' });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Ampliar el informe' }));
+    expect(tapado(screen.getByRole('radio', { name: '150 m' }))).toBe(false);
+    expect(tapado(screen.getByRole('region', { name: 'Delitos registrados' }))).toBe(false);
+  });
+
+  it('sin lugar elegido, los ejemplos (que son enlaces) también quedan tapados con la hoja cerrada', () => {
+    verPantalla('/');
+    expect(tapado(screen.getByRole('link', { name: /Av\. Corrientes 1234/ }))).toBe(true);
+  });
+
+  it('un error abre la hoja: su botón de reintentar no puede quedar tapado', async () => {
+    fetchSimulado.mockRejectedValue(new TypeError('Failed to fetch'));
+    verPantalla('/?direccion=Av.+Corrientes+1234');
+    const reintentar = await screen.findByRole('button', { name: 'Reintentar' });
+    expect(tapado(reintentar)).toBe(false);
+    expect(screen.getByRole('button', { name: 'Achicar el informe' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('un enlace con un lugar inválido abre la hoja para que se lea el aviso', async () => {
+    verPantalla('/?lat=abc&lon=-58.38');
+    await alertaConTexto(/no es válido/);
+    expect(screen.getByRole('button', { name: 'Achicar el informe' })).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+
 describe('Elegir el centro del mapa y la hoja del informe', () => {
   it('el botón está apagado hasta que el mapa dice dónde está y entonces elige ese centro', async () => {
     fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
@@ -313,7 +358,8 @@ describe('Elegir el centro del mapa y la hoja del informe', () => {
   });
 
   it('en el teléfono la hoja arranca cerrada, se abre y se cierra con su botón y vuelve a cerrarse al elegir otro lugar', async () => {
-    fetchSimulado.mockResolvedValue(respuestaJson(informeReal()));
+    // Una respuesta nueva por pedido: un Response solo se puede leer una vez.
+    fetchSimulado.mockImplementation(async () => respuestaJson(informeReal()));
     verPantalla('/?direccion=Av.+Corrientes+1234');
     await screen.findByRole('region', { name: 'Delitos registrados' });
     const usuario = userEvent.setup();
@@ -323,6 +369,37 @@ describe('Elegir el centro del mapa y la hoja del informe', () => {
     expect(screen.getByRole('button', { name: 'Achicar el informe' })).toHaveAttribute('aria-expanded', 'true');
     await usuario.click(screen.getByRole('button', { name: 'clic en el obelisco' }));
     expect(screen.getByRole('button', { name: 'Ampliar el informe' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('con la hoja cerrada, lo que queda tapado sale del orden de tabulación; abierta, vuelve', async () => {
+    fetchSimulado.mockImplementation(async () => respuestaJson(informeReal()));
+    verPantalla('/?direccion=Av.+Corrientes+1234');
+    const delitos = await screen.findByRole('region', { name: 'Delitos registrados' });
+    // jsdom no calcula estilos: se comprueba la clase que oculta (invisible) solo en pantallas de teléfono (max-lg).
+    const tapado = delitos.closest('[class~="max-lg:invisible"]');
+    expect(tapado).not.toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Ampliar el informe' }));
+    expect(delitos.closest('[class~="max-lg:invisible"]')).toBeNull();
+  });
+
+  it('el encabezado (título y resumen) nunca queda tapado: es lo que asoma con la hoja cerrada', async () => {
+    fetchSimulado.mockImplementation(async () => respuestaJson(informeReal()));
+    verPantalla('/?direccion=Av.+Corrientes+1234');
+    const resumen = await screen.findByRole('list', { name: 'Resumen' });
+    expect(resumen.closest('[class~="max-lg:invisible"]')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: 'Corrientes Av. 1234' }).closest('[class~="max-lg:invisible"]')).toBeNull();
+  });
+
+  it('un error abre la hoja (trae un botón que no puede quedar tapado) y el botón de reintentar se puede usar', async () => {
+    fetchSimulado.mockRejectedValue(new TypeError('Failed to fetch'));
+    verPantalla('/?direccion=Av.+Corrientes+1234');
+    expect(await screen.findByRole('button', { name: 'Achicar el informe' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Reintentar' }).closest('[class~="max-lg:invisible"]')).toBeNull();
+  });
+
+  it('una URL con un lugar inválido abre la hoja para que se lea el aviso', async () => {
+    verPantalla('/?lat=abc&lon=1');
+    expect(await screen.findByRole('button', { name: 'Achicar el informe' })).toBeInTheDocument();
   });
 
   it('el resumen muestra las tres cifras para verlas con la hoja cerrada', async () => {

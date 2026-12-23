@@ -3,7 +3,7 @@ import { ESPERA_POR_DEFECTO_S, leerRetryAfter, segundosHasta } from '../src/lib/
 import { fechaLarga, formatoNumero, formatoPorcentaje, tituloDeDireccion } from '../src/lib/formato';
 import { circuloGeoJson, distanciaM, puntoA } from '../src/lib/geo';
 import { aplicarPreferencia, leerPreferencia, temaEfectivo } from '../src/lib/tema';
-import { estaEnLaCiudad, puntoDeUrl, redondearPunto } from '../src/paginas/Explorador';
+import { estaEnLaCiudad, puntoDeUrl, redondearPunto } from '../src/lib/lugar-elegido';
 import { informeReal, NOMBRES_DE_EJEMPLOS } from './ayudas';
 
 describe('tituloDeDireccion', () => {

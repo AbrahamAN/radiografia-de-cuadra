@@ -288,3 +288,33 @@ Los chips de categorías del mapa siguen arriba del mapa; lo que cambió es el p
 
 **Qué falta.** Los problemas de luz, electricidad y agua: hay que investigar qué dato abierto existe (los reclamos al 147 de BA Data podrían traer alumbrado o agua; los cortes de luz los reporta el ente regulador) antes de mostrar nada. Y mostrar los avisos dentro de la web (no solo mandar a los portales) pide un acuerdo o una API: ver la conversación del 2026-12-22 resumida en `docs/fuentes.md`.
 
+## Revisión de código: bugs, responsabilidades y diseño (2026-12-23)
+
+Una revisión de lo que se escribió en las últimas rondas (el mapa interactivo, los comercios, los alquileres), que hasta entonces no la había mirado nadie más que quien lo escribió. Encontró dos defectos y varios problemas de diseño; todo está corregido, con una prueba que falla si vuelve (se comprobó sacando el arreglo a propósito).
+
+**Bugs.**
+
+1. **Contenido enfocable pero invisible (accesibilidad, teléfono).** Con la hoja del informe cerrada, lo que queda debajo del título y el resumen está tapado por `overflow: hidden`, pero seguía en el orden de tabulación: con el teclado se llegaba a botones que no se veían, y un lector de pantalla los leía. Ahora, con la hoja cerrada en un teléfono, esa parte es `invisible` (fuera de la tabulación y del árbol de accesibilidad) y vuelve al abrir la hoja. Se probó con un navegador real: el selector de radio y los botones de alquiler están ocultos con la hoja cerrada y visibles al abrirla.
+2. **Un error quedaba tapado.** La hoja se abría ante un error mediante un efecto, es decir *después* de dibujar el error: durante un instante el botón «Reintentar» estaba tapado. Ahora «abierta» se calcula al dibujar (`eleccionDeLaHoja ?? hayAlgoQueAtender`), sin efecto de por medio, y la persona puede cerrarla igual con el asa.
+3. **El aro del comercio elegido desaparecía al cambiar el tema** (el mapa se recrea y se lleva sus marcadores). Ahora se vuelve a poner.
+4. Un detalle de texto: el selector decía «Radio alrededor de la dirección» aun cuando el lugar es un punto del mapa; ahora dice «del lugar».
+
+**Diseño.** Los dos archivos más grandes, `Explorador.tsx` (382 líneas) y `Mapa.tsx` (435), mezclaban varias responsabilidades (principio de responsabilidad única):
+
+| Antes | Ahora |
+|---|---|
+| `Explorador` leía y validaba la URL, manejaba el radio con su espera, los comercios, el barrio, la hoja y dibujaba todo | `useSeleccion` (la URL es la fuente de verdad: qué lugar y qué radio, y las acciones para cambiarlos), `useComercios` (filtros, lo que el mapa leyó, cuál se mira), `useBarrio` (carga perezosa de los barrios), y los componentes `BuscadorFlotante`, `HojaDelInforme` y `ContenidoDelInforme`. `Explorador` quedó en ~100 líneas que solo juntan las piezas. |
+| `Mapa` mezclaba el componente con la geometría, los marcadores DOM y las capas | `mapa/geometria.ts` (márgenes libres y encuadres), `mapa/marcadores.ts` (marcadores DOM con su rol y nombre) y `mapa/capas.ts` (contorno, círculo y pines). `Mapa.tsx` quedó en 337 líneas y solo coordina el ciclo de vida. |
+| `useInforme(consulta: string \| Punto)`, con `''` como "no hay nada" | Una unión discriminada `Consulta = { tipo: 'direccion' } \| { tipo: 'punto' }` y `null` para "ninguna" (`api/consulta.ts`): el compilador obliga a tratar los dos casos. |
+| Las dependencias de los efectos usaban un objeto nuevo en cada render (y se tapaba con comentarios de `eslint-disable`, aunque el proyecto no tiene ESLint) | Dependen de la clave de la consulta (`claveDeConsulta`), que solo cambia si cambia el lugar. Los comentarios sin función se sacaron. |
+
+**API.** `InformeService` repetía las 15 líneas de «caché más consulta única» en cada tipo de consulta (principio abierto/cerrado: un tercer tipo habría pedido copiarlas otra vez) y el controlador conocía las reglas de «dirección o punto». Ahora: `CacheConVueloUnico` (`comun/`, con sus pruebas: una sola producción para pedidos simultáneos, un error no se guarda, un `throw` inmediato es un rechazo), `leerConsulta` en `validacion.ts` decide la forma de la consulta (`ConsultaDeInforme`) y el servicio tiene un solo `generar(consulta, radio)` que despacha por tipo. El dominio y los puertos (`Geocodificador`, `ConsultasCiudad`) no cambiaron: la API ya dependía de abstracciones.
+
+**Lo que se revisó y estaba bien.** El dominio no sabe de HTTP, SQL ni red; la API depende de puertos y no de implementaciones (se prueba contra una base en memoria y contra PostgreSQL real con la misma batería de paridad); las entradas externas se validan en un solo lugar y los nombres que vienen de OpenStreetMap se muestran como texto (nunca como HTML); los enlaces a portales se arman solo con letras, números y guiones y abren con `noopener noreferrer`.
+
+**Deuda que queda, dicha.**
+
+- **No hay un linter ni un formateador** configurados (ESLint, Prettier): el estilo se mantiene a mano. Sería lo siguiente para sostener esto en el tiempo.
+- **El peso inicial subió**: el JS de la primera pantalla pesa ~100 kB comprimidos (el límite que fijamos es 110): el buscador, los filtros y el informe ahora están ahí. Se puede achicar partiendo `ContenidoDelInforme` en un chunk aparte.
+- **`Mapa.tsx` sigue siendo imperativo** (MapLibre lo es): los efectos que sincronizan marcador, círculo, cámara y comercios dependen de refs. Está cubierto por pruebas contra un doble, no por una abstracción más.
+

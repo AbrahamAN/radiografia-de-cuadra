@@ -176,7 +176,7 @@ describe('useInforme: nunca muestra el informe de otra dirección', () => {
     const pedir = vi.fn((o: { direccion: string }) =>
       o.direccion === 'A' ? Promise.resolve(a) : new Promise<TipoInforme>((r) => (resolverB = r)),
     );
-    const { result, rerender } = renderHook(({ d }) => useInforme(d, 300, pedir as never), { initialProps: { d: 'A' } });
+    const { result, rerender } = renderHook(({ d }) => useInforme({ tipo: 'direccion', direccion: d }, 300, pedir as never), { initialProps: { d: 'A' } });
     await waitFor(() => expect(result.current.informe).toBe(a));
 
     const vistos: (TipoInforme | null)[] = [];
@@ -193,7 +193,7 @@ describe('useInforme: nunca muestra el informe de otra dirección', () => {
     const a = informeReal();
     let resolver!: (i: TipoInforme) => void;
     const pedir = vi.fn((o: { radio: number }) => (o.radio === 300 ? Promise.resolve(a) : new Promise<TipoInforme>((r) => (resolver = r))));
-    const { result, rerender } = renderHook(({ r }) => useInforme('A', r, pedir as never), { initialProps: { r: 300 } });
+    const { result, rerender } = renderHook(({ r }) => useInforme({ tipo: 'direccion', direccion: 'A' }, r, pedir as never), { initialProps: { r: 300 } });
     await waitFor(() => expect(result.current.informe).toBe(a));
     rerender({ r: 400 });
     expect(result.current.informe).toBe(a);
@@ -202,9 +202,9 @@ describe('useInforme: nunca muestra el informe de otra dirección', () => {
     expect(result.current.informe?.radioMetros).toBe(400);
   });
 
-  it('con la dirección vacía no pide nada', () => {
+  it('sin consulta no pide nada', () => {
     const pedir = vi.fn();
-    renderHook(() => useInforme('', 300, pedir as never));
+    renderHook(() => useInforme(null, 300, pedir as never));
     expect(pedir).not.toHaveBeenCalled();
   });
 });

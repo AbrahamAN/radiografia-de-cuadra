@@ -11,7 +11,7 @@ export function SelectorRadio({ valor, onCambiar }: SelectorRadioProps) {
   const nombre = useId();
   return (
     <fieldset className="m-0 border-0 p-0">
-      <legend className="mb-2 font-semibold">Radio alrededor de la dirección</legend>
+      <legend className="mb-2 font-semibold">Radio alrededor del lugar</legend>
       <div className="flex flex-wrap gap-2">
         {RADIOS_PERMITIDOS_M.map((radio) => (
           <label

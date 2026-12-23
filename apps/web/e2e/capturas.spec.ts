@@ -41,7 +41,8 @@ for (const tema of ['claro', 'oscuro'] as const) {
       test.setTimeout(90_000);
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto('/?direccion=Av.+Corrientes+1234');
-      await page.getByRole('region', { name: 'Subte más cercano' }).waitFor();
+      await page.getByRole('button', { name: 'Ampliar el informe' }).waitFor(); // la hoja cerrada tapa las tarjetas
+      await page.getByRole('list', { name: 'Resumen' }).waitFor();
       await esperarMapa(page);
       await page.screenshot({ path: `${SALIDA}/telefono-${tema}.png` });
     });

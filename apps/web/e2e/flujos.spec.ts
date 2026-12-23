@@ -249,7 +249,11 @@ test.describe('pantalla chica (320 px)', () => {
       await simularApi(page);
       await ir(page);
       await page.getByRole('heading', { level: 1 }).waitFor();
-      if (nombre === 'informe') await page.getByRole('region', { name: 'Delitos registrados' }).waitFor();
+      if (nombre === 'informe') {
+        // La hoja del informe arranca cerrada (lo que tapa queda oculto): se la abre para medir también las tarjetas.
+        await page.getByRole('button', { name: 'Ampliar el informe' }).click();
+        await page.getByRole('region', { name: 'Delitos registrados' }).waitFor();
+      }
       const { scroll, ancho } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, ancho: document.documentElement.clientWidth }));
       expect(scroll).toBeLessThanOrEqual(ancho);
     });

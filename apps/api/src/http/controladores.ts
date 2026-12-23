@@ -1,13 +1,13 @@
 import { Controller, Get, Inject, Query, Res } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { ATRIBUCION, ErrorDominio, FUENTES, RADIOS_PERMITIDOS_M, type Informe } from '@radiografia/dominio';
+import { ATRIBUCION, FUENTES, RADIOS_PERMITIDOS_M, type Informe } from '@radiografia/dominio';
 import type { Response } from 'express';
 import { CONFIGURACION, COMPROBAR_BASE, REPOSITORIO_FUENTES, type ComprobarBase, type RepositorioFuentes } from './tokens';
 import type { Configuracion } from './config';
 import { InformeService } from './informe.service';
 import { SinLimiteDeUso } from './limite-de-uso';
 import { ESQUEMA_ERROR, ESQUEMA_FUENTES, ESQUEMA_INFORME, ESQUEMA_SALUD } from './openapi';
-import { leerDireccion, leerPunto, leerRadio } from './validacion';
+import { leerConsulta, leerRadio } from './validacion';
 
 // El tipo de los esquemas de Swagger es más estricto que el subconjunto que usamos; se entregan tal cual.
 const esquema = (e: unknown): never => e as never;
@@ -46,13 +46,7 @@ export class InformeController {
     @Query('lon') lon: unknown,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<Informe> {
-    const porPunto = lat !== undefined || lon !== undefined;
-    if (porPunto && direccion !== undefined) {
-      throw new ErrorDominio('PARAMETRO_INVALIDO', 'Mandá "direccion" o "lat" y "lon", no las dos cosas.');
-    }
-    const informe = porPunto
-      ? await this.informes.generarPorPunto(leerPunto(lat, lon), leerRadio(radio))
-      : await this.informes.generar(leerDireccion(direccion, this.config.maximoDireccion), leerRadio(radio));
+    const informe = await this.informes.generar(leerConsulta({ direccion, lat, lon }, this.config.maximoDireccion), leerRadio(radio));
     // Solo las respuestas buenas se pueden guardar en una caché compartida (la CDN): se pone acá, después del éxito, y no
     // como cabecera fija, que también se mandaría con los errores. Los datos cambian una vez por año.
     respuesta.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');

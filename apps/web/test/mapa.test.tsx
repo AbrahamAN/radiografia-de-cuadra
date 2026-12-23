@@ -609,6 +609,18 @@ describe('Mapa: ciclo de vida y fallas', () => {
     expect(mapas.instancias[1]!.opciones['zoom']).toBe(13);
   });
 
+  it('cambiar el tema recrea el mapa y vuelve a poner el aro del comercio elegido (se lo llevaba junto con el mapa viejo)', () => {
+    const enfocado: Lugar = { id: 'x', categoria: 'farmacias', nombre: 'Farmacia Uno', punto: { lat: -34.6, lon: -58.39 }, distanciaMetros: 50 };
+    const { rerender } = render(<Mapa {...propiedades} enfocado={enfocado} />);
+    cargar(mapas.instancias[0]!);
+    const aros = (): number => mapas.marcadores.filter((m) => m.element.getAttribute('aria-label')?.startsWith('Lugar seleccionado')).length;
+    expect(aros()).toBe(1);
+    rerender(<Mapa {...propiedades} tema="oscuro" enfocado={enfocado} />);
+    expect(mapas.instancias).toHaveLength(2);
+    expect(aros()).toBe(2); // el viejo se sacó con el mapa y el nuevo ya está puesto
+    expect(mapas.marcadores.filter((m) => m.element.getAttribute('aria-label')?.startsWith('Lugar seleccionado')).at(-1)!.remove).not.toHaveBeenCalled();
+  });
+
   it('al desmontar no deja el mapa ni los marcadores vivos', () => {
     const { unmount } = render(<Mapa {...propiedades} />);
     unmount();

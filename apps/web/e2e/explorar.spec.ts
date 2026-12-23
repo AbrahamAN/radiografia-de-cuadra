@@ -193,7 +193,11 @@ test.describe('explorar la Ciudad con el mapa', () => {
     const asa = page.getByRole('button', { name: 'Ampliar el informe' });
     await expect(asa).toBeVisible();
     await expect(page.getByRole('list', { name: 'Resumen' })).toBeInViewport();
+    // Cerrada, lo que la hoja tapa no se puede enfocar ni leer: no hay botones "fantasma" en el orden de tabulación.
+    await expect(page.getByRole('radio', { name: '150 m' })).toBeHidden();
+    await expect(page.getByRole('link', { name: /ZonaProp/ })).toBeHidden();
     await asa.click();
+    await expect(page.getByRole('radio', { name: '150 m' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Achicar el informe' })).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByRole('region', { name: 'Delitos registrados' })).toBeVisible();
     const { scroll, ancho } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, ancho: document.documentElement.clientWidth }));
